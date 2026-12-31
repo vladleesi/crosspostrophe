@@ -21,7 +21,9 @@ before(async () => {
     pages = new Map([[HOME, withoutCode(await read('index.html'))], ...await Promise.all(guides.map(async guide => [guide.url, await read(guide.slug + '/index.html')]))]);
 });
 
-test('every page tells search engines what it is', () => {
+test('every page tells search engines what it is', async () => {
+    const picture = await readFile(join(site, 'share.png'));
+    const size = [picture.readUInt32BE(16), picture.readUInt32BE(20)];
     const [titles, descriptions] = [new Set(), new Set()];
     for (const [url, html] of pages) {
         const [title] = all(html, /<title>([^<]+)<\/title>/g);
@@ -33,6 +35,8 @@ test('every page tells search engines what it is', () => {
         assert.deepEqual(all(html, /<link rel="canonical" href="([^"]+)">/g), [url]);
         assert.deepEqual(all(html, /<meta property="og:url" content="([^"]+)">/g), [url]);
         assert.deepEqual(all(html, /<meta property="og:image" content="([^"]+)">/g), [HOME + 'share.png']);
+        assert.deepEqual([...all(html, /<meta property="og:image:width" content="([^"]+)">/g), ...all(html, /<meta property="og:image:height" content="([^"]+)">/g)].map(Number), size);
+        assert.equal(all(html, /<meta property="og:image:alt" content="([^"]+)">/g).length, 1);
         assert.doesNotMatch(html, /noindex/);
         const [data] = all(html, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map(JSON.parse);
         assert.equal(data['@context'], 'https://schema.org');
