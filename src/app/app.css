@@ -243,7 +243,14 @@ dialog form { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (min-width: 860.02px) { .narrow-only { display: none !important; } }
 @media (max-width: 1240px) { .doc .where { display: none; } }
-@media (max-width: 1360px) { #visit .wide-only { display: none; } }
+/* Tight enough for one line from 1241 pixels on, also with the wider letters of Linux. */
+@media (min-width: 860.02px) and (max-width: 1360px) {
+    #visit .wide-only { display: none; }
+    .out { padding-inline: 6px calc(1.5 * var(--icon) + 32px); }
+    .out .tab { padding-inline: 6px; }
+    .actions { gap: 4px; }
+    .actions .btn { padding-inline: 7px; }
+}
 @media (max-width: 1560px) { #options button, .notes .todo { padding-inline: 4px; } .out .cap { display: none; } .bar { margin: 0; } .out { gap: 2px; } }
 
 @media (max-width: 860px) {
