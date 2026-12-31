@@ -698,5 +698,8 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     if (navigator.serviceWorker.controller) {
         navigator.serviceWorker.addEventListener('controllerchange', () => { if (!draft && !reading && !$('link').value) location.reload(); }, { once: true });
     }
-    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('offline').hidden = false; }, () => { /* The page works without it, only not offline. */ });
+    const keepOffline = () => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('offline').hidden = false; }, () => { /* The page works without it, only not offline. */ });
+    // Safari never finishes a first worker whose page is left while it starts, and nothing helps until Safari is restarted. So
+    // it starts only when somebody stays.
+    setTimeout(keepOffline, navigator.serviceWorker.controller ? 0 : 1000);
 }
