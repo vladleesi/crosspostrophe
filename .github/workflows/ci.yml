@@ -50,7 +50,7 @@ jobs:
             browsers: chromium firefox webkit
           - os: windows
             browsers: chromium firefox
-          # The closest a test gets to Safari.
+          # WebKit here includes the iPhone tests. The installed Safari has a job of its own.
           - os: macos
             browsers: webkit
     steps:
@@ -70,9 +70,26 @@ jobs:
         run: |
           projects=()
           for browser in $BROWSERS; do projects+=("--project=$browser"); done
+          if [[ $BROWSERS == *webkit* ]]; then projects+=(--project=iphone); fi
           npx playwright test "${projects[@]}"
         env:
           BROWSERS: ${{ matrix.browsers }}
+
+  safari:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: sudo safaridriver --enable
+      - run: npm run test:safari
 
   container:
     runs-on: ubuntu-latest
@@ -133,7 +150,7 @@ jobs:
           path: dist
 
   pages:
-    needs: [test, browsers, container, package]
+    needs: [test, browsers, safari, container, package]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -150,7 +167,7 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   release:
-    needs: [test, browsers, container, package]
+    needs: [test, browsers, safari, container, package]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
