@@ -49,16 +49,28 @@ function createLimiter(limit) {
 
 /**
  * Creates the server for the built page in `directory`. `links` turns on reading pages for the browser, which it needs
- * for sites that do not let other pages read them. `localLinks` lets that reader open pages on this computer.
+ * for sites that do not let other pages read them. `localLinks` lets that reader open pages on this computer. `articles`
+ * holds articles to open in the page, by their secret names. `offline: false` keeps browsers from storing the page, which
+ * would otherwise stay on a port that belongs to another program tomorrow.
  */
-export async function createApp({ directory, links = true, localLinks = false, readsPerMinute = READS_PER_MINUTE }) {
+export async function createApp({ directory, links = true, localLinks = false, readsPerMinute = READS_PER_MINUTE, articles = null, offline = true }) {
     const files = await loadFiles(directory);
+    if (!offline) files.delete('/sw.js');
     const allowed = createLimiter(readsPerMinute);
+
+    // A page on another site cannot send this header without a permission this server never gives.
+    const isOwnPage = request => request.headers['x-crosspostrophe'] === '1' && ['same-origin', undefined].includes(request.headers['sec-fetch-site']);
+
+    function sendArticle(request, response) {
+        // Another site could point its own name at this computer. Its requests still carry that name.
+        const isLocal = /^(?:localhost|127\.0\.0\.1):\d+$/.test(request.headers.host || '');
+        const article = isLocal && isOwnPage(request) && articles.get(request.headers['x-article']);
+        response.writeHead(article ? 200 : 404, { ...SECURITY, 'content-type': 'application/json', 'cache-control': 'no-store', 'x-crosspostrophe': article ? 'ok' : 'error' }).end(article || '{}');
+    }
 
     async function sendLink(request, response, address) {
         const answer = (status, message) => response.writeHead(status, { ...SECURITY, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-crosspostrophe': 'error' }).end(message);
-        // A page on another site cannot send this header without a permission this server never gives.
-        if (request.headers['x-crosspostrophe'] !== '1' || !['same-origin', undefined].includes(request.headers['sec-fetch-site'])) return answer(403, 'Only this page can use the link reader.');
+        if (!isOwnPage(request)) return answer(403, 'Only this page can use the link reader.');
         if (!allowed(request.socket.remoteAddress)) return answer(429, 'Too many links in one minute. Wait a little and try again.');
         try {
             const read = await readLink(address, { allowLocal: localLinks });
@@ -78,6 +90,7 @@ export async function createApp({ directory, links = true, localLinks = false, r
         if (request.method !== 'GET' && request.method !== 'HEAD') { response.writeHead(405, { ...SECURITY, allow: 'GET, HEAD' }).end(); return; }
         const url = new URL(request.url.replace(/^\/+/, '/'), 'http://server');
         if (url.pathname === '/read' && links) { sendLink(request, response, url.searchParams.get('url') || ''); return; }
+        if (url.pathname === '/article' && articles) { sendArticle(request, response); return; }
         const file = files.get(url.pathname);
         if (file) sendFile(request, response, file);
         else response.writeHead(404, { ...SECURITY, 'content-type': 'text/plain; charset=utf-8' }).end('Not found');

@@ -9,6 +9,14 @@ export const countBlocks = (type, blocks) => blocks.reduce((sum, block) => sum +
 /** The images a site does not take by link. DEV shows the cover from the front matter, so a cover it can't show is left out. */
 export const imagesByHand = (images, site) => images.filter(entry => !entry[site] && !(site === 'dev' && entry.cover));
 
+/** What is written differently because `out` does not have it, such as a table on Medium. */
+export function listChanges(article, { out, source }) {
+    const has = type => out === 'medium' && countBlocks(type, article.blocks) > 0;
+    return [
+        has('table') && 'table → list', out !== 'markdown' && /^\[\^[^\]]+\]:/m.test(source) && 'footnote → end note', has('embed') && 'embed tag → link', has('code') && 'code → one block',
+    ].filter(Boolean);
+}
+
 /**
  * What is left to do by hand (`tasks`) and what is only worth a look (`looks`). Each has a title and perhaps a text. `fix`
  * names what helps: an image, the canonical link, or a line of the Markdown. `out` is medium, dev, markdown or html.
@@ -24,7 +32,7 @@ export function listTodos(article, { out, images, source, from, withFields = tru
             tasks.push({ title: out === 'medium' ? `Paste ${entry.label.toLowerCase()} over its marker` : `Upload ${entry.label.toLowerCase()}, put its link over the marker`, text: `${entry.name}. ${reason}`, fix: { image: entry } });
         }
         if (out === 'medium' && article.canonical) tasks.push({ title: 'Set the canonical link', text: 'Story settings, Advanced settings.', fix: { copy: 'canonical' } });
-        if (out === 'dev' && !withFields) tasks.push({ title: 'Fill in the post’s fields', text: 'Front matter is left out, for DEV’s rich editor.' });
+        if (out === 'dev' && !withFields) tasks.push({ title: 'Fill in the post’s fields', text: 'The front matter is left out.' });
         if (!article.canonical) looks.push({ title: 'There is no canonical link', text: 'It tells search engines where the original is.', fix: { add: 'canonical' } });
         const missing = images.filter(entry => entry[out] && isUnreachable(entry));
         if (missing.length) looks.push({ title: `${counted(missing.length, 'image')} can’t be reached online`, text: `${missing.map(entry => entry.name).join(', ')}. Publish the article first, or ${missing.length === 1 ? 'it' : 'they'} will be missing.` });
@@ -44,6 +52,7 @@ export function listTodos(article, { out, images, source, from, withFields = tru
     if (out === 'medium') {
         if (article.blocks.some(block => block.type === 'list' && block.items.some(item => item.blocks.some(nested => nested.type === 'list')))) looks.push({ title: 'Medium has no nested lists', text: 'Inner items follow their parent on the same level.' });
         if (article.blocks.some(block => block.type === 'image' && block.caption)) looks.push({ title: 'Captions are italic lines under their images', text: 'Medium drops pasted captions. Move them into the caption field if you like.' });
+        if (/~~[^\s~][^~]*~~/.test(source.replace(/```[\s\S]*?```|`[^`\n]*`/g, ''))) looks.push({ title: 'Medium has no struck-through text', text: 'It is ordinary text there now.' });
         if (countBlocks('embed', article.blocks)) looks.push({ title: 'Embeds are links', text: 'Press Enter after a link in Medium to turn it into an embed.' });
         const lost = article.blocks.filter(block => block.type === 'liquid' && !block.label && !/^end/.test(block.name));
         if (lost.length) looks.push({ title: `${counted(lost.length, 'DEV tag')} left out`, text: lost.map(block => block.tag).join(' ') });

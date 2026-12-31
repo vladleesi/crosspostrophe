@@ -82,6 +82,12 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 .start dd { color: var(--soft); }
 .start dd b { color: var(--ink); font-weight: 400; }
 .start dd.strong { color: var(--ink); font-weight: 600; }
+.start nav { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: baseline; margin-block-start: 20px; padding-block-start: 20px; border-block-start: 1px solid var(--rule); }
+.start nav h2 { margin: 0; }
+.start nav div { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 16px; }
+.start nav a { display: flex; align-items: center; min-block-size: 28px; color: var(--soft); text-decoration-color: var(--edge); }
+.start nav a:hover { color: var(--ink); }
+@media (pointer: coarse) { .start nav a { min-block-size: 44px; } }
 .accent { color: var(--mark); }
 .bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-block-size: 28px; padding: 4px 10px; border-block-start: 1px solid var(--rule); color: var(--soft); font: 12px/1.3 var(--mono); }
 .push { margin-inline-start: auto; }
@@ -152,9 +158,8 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 .paper { display: grid; min-block-size: 100%; }
 .paper > * { grid-area: 1 / 1; }
 .code, #editor { padding-block: 20px; font: 13.5px/1.7 var(--mono); tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; }
-.code { counter-reset: line; }
 .code > div { position: relative; min-block-size: 1.7em; padding-inline: 48px 24px; }
-.code > div::before { counter-increment: line; content: counter(line); position: absolute; inset-inline-start: 0; inline-size: 30px; color: var(--edge); text-align: end; }
+.code > div::before { content: attr(data-line); position: absolute; inset-inline-start: 0; inline-size: 30px; color: var(--edge); text-align: end; }
 #copy > .current { background: var(--sunk); }
 #editor {
     inline-size: 100%; margin: 0; padding-inline: 48px 24px; border: 0; border-radius: 0; outline: 0; background: none; color: var(--ink); -webkit-text-fill-color: transparent; caret-color: var(--ink);

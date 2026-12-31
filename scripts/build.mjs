@@ -1,10 +1,12 @@
 // Packs src/app into dist/: one page with its style and script inside, an icon, a manifest and the offline worker.
+// build-site.mjs adds the guides and makes crosspostrophe.com of it in dist-site/.
 // Packs src/mcp with its libraries into dist-mcp/, so the package has nothing to install.
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build, transform } from 'esbuild';
+import { buildSite } from './build-site.mjs';
 
 const app = new URL('../src/app/', import.meta.url);
 const dist = new URL('../dist/', import.meta.url);
@@ -36,6 +38,7 @@ async function write(folder, content) {
     await Promise.all(Object.entries(content).map(([name, text]) => writeFile(new URL(name, folder), text)));
 }
 await write(dist, files);
+await buildSite({ theme, transformStyle: async css => (await transform(css, { loader: 'css', minify: true, target, charset: 'utf8' })).code.trim() });
 console.log(`Built dist/ (${version}): the page is ${(gzipSync(html, { level: 9 }).length / 1024).toFixed(1)} KB compressed.`);
 
 const root = fileURLToPath(new URL('../', import.meta.url));

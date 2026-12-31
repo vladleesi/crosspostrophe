@@ -16,8 +16,8 @@ const escapeAlt = alt => alt.replace(/([\[\]])/g, '\\$1');
 const isLiquid = text => /\{\{|\{%/.test(text);
 const DROPPED = new Set(['BUTTON', 'SCRIPT', 'STYLE', 'svg', 'NOSCRIPT']);
 const MARKS = { STRONG: '**', B: '**', EM: '*', I: '*', CITE: '*', DEL: '~~', S: '~~', STRIKE: '~~' };
-// Two trailing spaces break the line in every Markdown dialect.
-const LINE_BREAK = '  \n';
+// Two trailing spaces break the line in ordinary Markdown. DEV breaks at every line end, so there they would add an empty line.
+const LINE_BREAK = { source: '  \n', dev: '\n' };
 // DEV allows letters and digits only and has its own names for these.
 const TAG_NAMES = { 'c++': 'cpp', 'c#': 'csharp', 'f#': 'fsharp', '.net': 'dotnet' };
 
@@ -44,7 +44,7 @@ function inline(source, context) {
         const tag = node.tagName;
         if (DROPPED.has(tag)) continue;
         if (tag === 'IMG') { if (isEmoji(node)) out += node.alt; continue; }
-        if (tag === 'BR') { out += LINE_BREAK; continue; }
+        if (tag === 'BR') { out += LINE_BREAK[context.dialect]; continue; }
         if (tag === 'CODE' || tag === 'SAMP' || tag === 'TT') {
             const code = node.textContent.replace(/\s*\n\s*/g, ' ');
             if (!code) continue;
@@ -128,7 +128,7 @@ export function devBody(article, options) {
     return parts.join('\n\n') + '\n';
 }
 
-/** The whole post for DEV's basic editor, which reads its fields from the front matter. */
+/** The whole post for DEV, which reads its fields from the front matter in both of its editors. */
 export function devPost(article, options) {
     const tags = devTags(article.tags);
     const front = ['---', 'title: ' + JSON.stringify(article.title), 'published: false'];
