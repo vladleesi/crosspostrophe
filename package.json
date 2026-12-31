@@ -38,6 +38,7 @@
     "start": "node scripts/build.mjs && node bin/crosspostrophe.mjs",
     "test": "node scripts/build.mjs && node --test",
     "test:browser": "node scripts/build.mjs && playwright test",
+    "test:safari": "node --test e2e/safari.mjs",
     "prepack": "node scripts/build.mjs"
   },
   "engines": {
