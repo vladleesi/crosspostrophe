@@ -101,9 +101,10 @@ const markdownOf = guide => `# ${guide.title}\n\nSource: ${guide.url}\nChecked o
 
 const llms = guides => `# crosspostrophe
 
-> A free, open-source converter that moves an article between Markdown, HTML, Medium and DEV (dev.to). It runs in the browser, with npx on your own computer, and as an MCP server for AI assistants.
+> A free, open-source Markdown editor and converter that moves an article between Markdown, HTML, Medium and DEV (dev.to). It runs in the browser, with npx on your own computer, and as an MCP server for AI assistants.
 
 - Input: a link, a Markdown or HTML file, pasted text, a copied Medium story, a file from a Medium export, a DEV post.
+- Editor: the article is Markdown on the left, and the result on the right changes while you type. An article can also be written there from scratch.
 - Output: rich text to paste into Medium, a DEV post with front matter, Markdown with its images, plain HTML.
 - On Medium tables become lists, because its editor has no tables. Code blocks keep their language.
 - Files and text are read in the browser tab and are not uploaded. There is no account and no tracking.

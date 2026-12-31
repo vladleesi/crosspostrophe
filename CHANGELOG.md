@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.4.3
+
+- The start page, the README and the descriptions say that you can edit an article here, not only convert it.
+
 ## 0.4.2
 
 - `crosspostrophe --version` shows the version.
