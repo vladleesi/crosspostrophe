@@ -209,12 +209,15 @@ test('saves the Markdown with its images, and the HTML', async ({ page, app, blo
     await page.setInputFiles('#file', [file('My post.md', `---\ntitle: Saved\n---\n\n![One](one.png) and ![Far](${blog}/open/far.png)\n\n![Gone](gone.webp)\n`), image('one.png')]);
     await pick(page, 'Markdown');
     await expect(page.locator('#note')).toHaveText('Zip: the .md file and 2 images');
-    const zip = await saved(() => page.locator('#first').click());
+    // The message goes away after some seconds, which a slow computer may need for the file.
+    const [zip] = await Promise.all([
+        saved(() => page.locator('#first').click()),
+        expect(page.locator('#toast')).toContainText('1 could not be read and stays a link', { timeout: 15_000 }),
+    ]);
     expect(zip.name).toBe('my-post.zip');
     const content = zip.data.toString('latin1');
     for (const name of ['my-post.md', 'images/one.png', 'images/far.png']) expect(content).toContain(name);
     expect(content).toContain('![One](images/one.png) and ![Far](images/far.png)\n\n![Gone](gone.webp)');
-    await expect(page.locator('#toast')).toContainText('1 could not be read and stays a link');
     await option(page, 'Images');
     await option(page, 'Images');
     await option(page, 'Front matter');

@@ -295,8 +295,9 @@ dialog form { display: flex; flex-wrap: wrap; gap: 8px; }
     .code, #editor { padding-block: 14px; font-size: 0.8125rem; }
     .story { padding: 24px 20px 40px; font-size: 1.0625rem; }
     .story h1 { font-size: 1.6875rem; }
-    /* Above the lower bar, whose height main.js knows. It has more lines when the text is large. */
-    .panel { inset-block-end: calc(max(var(--bar, 0px), 102px) + 10px); max-block-size: calc(100% - max(var(--bar, 0px), 102px) - 62px); }
+    /* Above the lower bar, whose height main.js knows. It has more lines when the text is large.
+       The start of the article stays free, for the tap that closes the list. */
+    .panel { inset-block-end: calc(max(var(--bar, 0px), 102px) + 10px); max-block-size: calc(100% - max(var(--bar, 0px), 102px) - 138px); }
     .toast { inset-block-end: calc(max(var(--bar, 0px), 102px) + 10px); }
 }
 /* A phone zooms into a field whose text is smaller than this. */
