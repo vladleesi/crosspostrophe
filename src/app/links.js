@@ -32,7 +32,7 @@ export function linkFor(href, article, site, options) {
         if (href && !/^(?:#|[a-z][a-z\d+.-]*:)/i.test(href)) article.unresolved.add(href);
         return null;
     }
-    if (options.renameSource && url.searchParams.get('utm_source')) url.searchParams.set('utm_source', CAMPAIGN_SOURCE[site]);
+    if (options.renameSource && CAMPAIGN_SOURCE[site] && url.searchParams.get('utm_source')) url.searchParams.set('utm_source', CAMPAIGN_SOURCE[site]);
     return url.href;
 }
 

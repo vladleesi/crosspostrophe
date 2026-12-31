@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { crc32 } from 'node:zlib';
+import * as zlib from 'node:zlib';
 import { zip } from '../src/app/zip.js';
 
 test('writes an archive that its own index describes', async () => {
@@ -22,7 +22,8 @@ test('writes an archive that its own index describes', async () => {
         assert.equal(data.readUInt32LE(start), 0x04034b50);
         const content = data.subarray(start + 30 + nameLength, start + 30 + nameLength + bytes.length);
         assert.deepEqual(new Uint8Array(content), bytes);
-        if (crc32) assert.equal(data.readUInt32LE(at + 16), crc32(content));
+        // Node 20.12 has no crc32 of its own to compare with.
+        if (zlib.crc32) assert.equal(data.readUInt32LE(at + 16), zlib.crc32(content));
         assert.equal(data.readUInt32LE(start + 14), data.readUInt32LE(at + 16));
         at += 46 + nameLength;
     }

@@ -41,6 +41,9 @@ test('reading a file sends nothing anywhere', async ({ page, app }) => {
 });
 
 test.describe('links', () => {
+    // Once the offline worker controls a page, WebKit sends its requests past the answers these tests prepare.
+    test.use({ serviceWorkers: 'block' });
+
     test('are read directly, through the server, and from the address bar', async ({ page, app, blog }) => {
         const throughServer = [];
         page.on('request', request => { if (request.url().startsWith(app + 'read?')) throughServer.push(request.url()); });

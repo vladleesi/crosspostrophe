@@ -223,7 +223,7 @@ dialog form { display: flex; flex-wrap: wrap; gap: 8px; }
 
 @media (min-width: 860.02px) { .narrow-only { display: none !important; } }
 @media (max-width: 1240px) { .doc .where { display: none; } }
-@media (max-width: 1380px) { #options button, .notes .todo { padding-inline: 4px; } .out .cap { display: none; } .bar { margin: 0; } .out { gap: 2px; } }
+@media (max-width: 1560px) { #options button, .notes .todo { padding-inline: 4px; } .out .cap { display: none; } .bar { margin: 0; } .out { gap: 2px; } }
 
 @media (max-width: 860px) {
     :root { --control: 40px; }

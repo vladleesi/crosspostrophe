@@ -10,6 +10,9 @@ test('reads the article out of a page with a theme around it, as Markdown', asyn
     expect(await story(page)).toBe((await readFixture('theme.medium.html')).trimEnd());
     await pick(page, 'DEV');
     expect(await text(page)).toBe((await readFixture('theme.dev.md')).trimEnd());
+    // A saved file belongs to no new site, so its links keep their own campaign names.
+    await pick(page, 'HTML');
+    expect(await text(page)).toContain('why?utm_source=blog');
     expect(await page.evaluate(() => window.hacked)).toBeUndefined();
 });
 
