@@ -41,7 +41,7 @@ async function startMcp() {
     if (!existsSync(server)) fail('The MCP server is not built yet. Run "npm run build" first.');
     const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
     const { start } = await import(server);
-    start({ version, links: !values['no-links'], localLinks: !!values['local-links'] });
+    start({ version, links: !values['no-links'], localLinks: !!values['local-links'], directory: fileURLToPath(new URL('../dist/', import.meta.url)) });
 }
 
 async function startPage() {

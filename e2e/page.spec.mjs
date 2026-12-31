@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
+import { createPages } from '../src/mcp/page.js';
 import { createApp } from '../src/server/server.mjs';
 import { dist, expect, file, fixture, option, paste, pick, PNG, source, story, test, text } from './helpers.mjs';
 
@@ -140,7 +141,7 @@ test.describe('links', () => {
         expect(await source(page)).toBe('---\ntitle: "Tea: hot"\ndescription: Why it boils.\ntags: [food, physics]\ncanonical_url: https://example.com/tea\ncover: https://example.com/cover.png\n---\n\n'
             + 'One line  \nand the next.\n\n{% embed https://youtu.be/abc_def_1 %}\n\n{% raw %}\n```js\na\nb `{{ c }}`\n```\n{% endraw %}\n');
         await pick(page, 'DEV');
-        expect(await text(page)).toContain('One line  \nand the next.\n\n{% embed https://youtu.be/abc_def_1 %}\n\n{% raw %}\n```js\na\nb `{{ c }}`\n```\n{% endraw %}');
+        expect(await text(page)).toContain('One line\nand the next.\n\n{% embed https://youtu.be/abc_def_1 %}\n\n{% raw %}\n```js\na\nb `{{ c }}`\n```\n{% endraw %}');
         await pick(page, 'Medium');
         expect(await story(page)).toContain('<p>One line<br>and the next.</p>\n<p><a href="https://youtu.be/abc_def_1">https://youtu.be/abc_def_1</a></p>');
     });
@@ -524,6 +525,19 @@ test.describe('the editor', () => {
         }
     });
 
+    test('numbers its lines right after lines were added, removed and pasted', async ({ page, app }) => {
+        const numbers = () => page.locator('#copy').evaluate(copy => [...copy.children].map(line => Number(line.dataset.line)));
+        const upTo = count => Array.from({ length: count }, (_, index) => index + 1);
+        await page.goto(app);
+        await page.setInputFiles('#file', file('a.md', 'one\n\ntwo\n\nthree\n\nfour'));
+        expect(await numbers()).toEqual(upTo(7));
+        const change = (from, to, words) => page.locator('#editor').evaluate((field, [start, end, value]) => { field.focus(); field.setSelectionRange(start, end); document.execCommand('insertText', false, value); }, [from, to, words]);
+        await change(5, 5, 'new\n\nlines\n');
+        expect(await numbers()).toEqual(upTo(10));
+        await change(0, 12, 'x');
+        expect(await numbers()).toEqual(upTo((await source(page)).split('\n').length));
+    });
+
     test('shows the result while typing', async ({ page, app }) => {
         await page.goto(app);
         await page.setInputFiles('#file', POST);
@@ -563,3 +577,38 @@ for (const colorScheme of ['light', 'dark']) {
         }
     });
 }
+
+test.describe('an article from an assistant', () => {
+    const article = { text: '# Tea\n\nHot ~~water~~.\n\n![Leaf](leaf.png)', about: { from: 'file', name: 'tea.md' }, to: 'medium' };
+
+    test('opens ready to copy, and stays in its tab', async ({ page }) => {
+        const show = createPages({ directory: dist });
+        const link = await show({ ...article, files: new Map([['leaf.png', new Blob([PNG], { type: 'image/png' })]]) });
+        await page.goto(link);
+        await expect(page.locator('#title')).toHaveText('Tea');
+        // The secret name does not stay in the address or the history.
+        await expect(page).toHaveURL(new URL(link).origin + '/');
+        expect(await story(page)).toContain('<h1>Tea</h1>\n<p>Hot water.</p>');
+        await expect(page.locator('#toast')).toContainText('click into the title');
+        await expect(page.locator('[data-saved]').last()).toHaveText('Saved in this tab');
+        await page.locator('#editor').evaluate(field => { field.focus(); field.setSelectionRange(5, 5); });
+        await page.keyboard.type(' time');
+        await expect(page.locator('#story h1')).toHaveText('Tea time');
+        // The image came with the article, so nothing is missing.
+        await pick(page, 'Markdown');
+        await expect(page.locator('#story img')).toHaveAttribute('src', /^blob:/);
+        await page.reload();
+        await expect(page.locator('body')).toContainText('Tea time');
+        expect(await page.evaluate(() => localStorage.getItem('crosspostrophe-draft'))).toBeNull();
+        expect(await page.evaluate(async () => (await navigator.serviceWorker?.getRegistrations())?.length || 0)).toBe(0);
+    });
+
+    test('that is gone says so and leaves the page usable', async ({ page, app }) => {
+        await page.goto(app + '#article=unknown');
+        await expect(page.locator('#card')).toContainText('Ask your assistant for a new link');
+        await expect(page).toHaveURL(app);
+        await page.setInputFiles('#file', POST);
+        await expect(page.locator('#title')).toHaveText('Post');
+        await expect(page.locator('[data-saved]').last()).toHaveText('Saved in this browser');
+    });
+});

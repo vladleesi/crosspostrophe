@@ -10,8 +10,8 @@ import { checkImages, fileOf, fits, forgetFiles, isMissing, isUnreachable, pictu
 import { mediumStory, storyText } from './medium.js';
 import { fromHtml, readFileText } from './read-file.js';
 import { kindOfLink, looksLikeHtml, readLink } from './read-link.js';
-import { choices, forgetDraft, loadDraft, remember, saveDraft } from './store.js';
-import { countBlocks, counted, imagesByHand, listTodos } from './todos.js';
+import { choices, forgetDraft, isTabOnly, keepInTab, loadDraft, remember, saveDraft } from './store.js';
+import { countBlocks, counted, imagesByHand, listChanges, listTodos } from './todos.js';
 import { devBody, devPost, devTags } from './write-markdown.js';
 
 const $ = id => document.getElementById(id);
@@ -221,14 +221,15 @@ function asksFirst(old) {
 }
 
 /** Opens an article in the workspace. Resolves to false when the reader keeps the one that is open. */
-async function openArticle({ text, about, files }, { isAgain = false, isDraft = false, isNew = false } = {}) {
+async function openArticle({ text, about, files }, { isAgain = false, isDraft = false, isNew = false, to } = {}) {
     if (!isDraft && !await asksFirst(draft || loadDraft())) return false;
     forgetFiles();
     files?.forEach((file, name) => setFile(name, file));
     draft = { text, about, isChanged: isDraft ? !!isDraft.isChanged : false };
     withCover = true;
     // What the source can't already give: its own site needs no second copy, so Markdown comes first.
-    if (!isAgain) out = about.from === 'medium' || about.from === 'dev' ? 'markdown' : choices.site;
+    if (to) out = to;
+    else if (!isAgain) out = about.from === 'medium' || about.from === 'dev' ? 'markdown' : choices.site;
     history.replaceState(null, '', about.url ? '#' + about.url : location.pathname + location.search);
     showCard('');
     $('start').hidden = true;
@@ -264,7 +265,7 @@ function showWaitingDraft() {
     const waiting = loadDraft();
     if (!waiting?.text.trim() || waiting.text === NEW_ARTICLE) { showCard(''); return; }
     const { title } = readArticle(waiting.text, waiting.about);
-    showCard('', el('div', {}, el('strong', {}, `You were ${waiting.isChanged ? 'writing' : 'reading'} “${title}”. `), el('span', { className: 'soft' }, 'It is saved in this browser.')),
+    showCard('', el('div', {}, el('strong', {}, `You were ${waiting.isChanged ? 'writing' : 'reading'} “${title}”. `), el('span', { className: 'soft' }, `It is saved in this ${isTabOnly() ? 'tab' : 'browser'}.`)),
         el('div', { className: 'card-row' }, el('div', {}, button(waiting.isChanged ? 'Keep writing' : 'Open it again', () => openArticle(waiting, { isDraft: waiting }), { className: 'btn primary' })),
             button('Forget it', () => { forgetDraft(); showCard(''); })));
 }
@@ -274,7 +275,7 @@ function keep() {
     clearTimeout(keepTimer);
     if (!draft) return;
     const isSaved = saveDraft(draft);
-    all('[data-saved]').forEach(item => { item.textContent = isSaved ? (item.classList.contains('narrow-only') ? 'Saved' : 'Saved in this browser') : 'Too long to save here'; });
+    all('[data-saved]').forEach(item => { item.textContent = isSaved ? (item.classList.contains('narrow-only') ? 'Saved' : isTabOnly() ? 'Saved in this tab' : 'Saved in this browser') : 'Too long to save here'; });
 }
 function markTaken() { draft.isChanged = false; keep(); }
 
@@ -428,10 +429,7 @@ function showMarkdown() {
 }
 
 function showNote() {
-    const changes = [
-        out === 'medium' && has('table') && 'table → list', /^\[\^[^\]]+\]:/m.test(draft.text) && 'footnote → end note',
-        out === 'medium' && has('embed') && 'embed tag → link', out === 'medium' && has('code') && 'code → one block',
-    ].filter(Boolean);
+    const changes = listChanges(article, { out, source: draft.text });
     const images = article.images.filter(entry => !isMissing(entry)).length;
     $('note').textContent = out === 'markdown' ? (packsImages() ? `Zip: the .md file and ${counted(images, 'image')}` : 'One .md file')
         : out === 'html' ? 'Plain tags, no classes or inline styles' : changes.length ? 'Rewritten: ' + changes.join(', ') : '';
@@ -526,7 +524,7 @@ function showTodo() {
     const heading = isTask ? `Finish by hand in ${{ medium: 'Medium', dev: 'DEV' }[out]}` : out === 'medium' || out === 'dev' ? 'Worth a look before you publish' : 'Worth a look before you save';
     const focused = $('panel').contains(document.activeElement);
     $('panel').replaceChildren(el('h2', { id: 'panel-title' }, heading), ...tasks.map(row),
-        ...(out === 'dev' ? [el('div', { className: 'part' }, choices.frontMatter ? el('div', {}, el('b', {}, 'Front matter is included,'), ' ', el('span', { className: 'soft' }, 'for DEV’s basic Markdown editor. In the rich editor, switch it off below and copy the fields one by one.')) : null, el('div', { className: 'row' }, ...fields))] : []),
+        ...(out === 'dev' ? [el('div', { className: 'part' }, choices.frontMatter ? el('div', {}, el('b', {}, 'DEV reads the front matter:'), ' ', el('span', { className: 'soft' }, 'title, tags, description and canonical link. To publish, change “published: false” to true.')) : null, el('div', { className: 'row' }, ...fields))] : []),
         ...(looks.length ? [isTask ? el('div', { className: 'part' }, ...looks.map(row)) : null, ...(isTask ? [] : looks.map(row))].filter(Boolean) : []));
     if (focused) $('panel').focus();
 }
@@ -568,7 +566,7 @@ async function saveMarkdown() {
 $('first').addEventListener('click', () => {
     if (out === 'medium') {
         const story = mediumStory(article, options());
-        take({ html: story.innerHTML, text: storyText(story) }, 'Story copied. Paste it into Medium.' + handLeft(byHand('medium').length, 'to add by hand.'));
+        take({ html: story.innerHTML, text: storyText(story) }, 'Story copied. In Medium, click into the title and paste.' + handLeft(byHand('medium').length, 'to add by hand.'));
     } else if (out === 'dev') take({ text: devText() }, 'Post copied. Paste it into DEV.' + handLeft(byHand('dev').length, 'to upload by hand.'));
     else if (out === 'html') { download(new Blob([htmlText(article, options())], { type: 'text/html' }), fileName() + '.html'); markTaken(); }
     else saveMarkdown();
@@ -678,10 +676,28 @@ document.addEventListener('drop', event => {
     openFiles([...event.dataTransfer.files]);
 });
 
+/** Opens an article that an assistant's server on this computer holds under this name. */
+async function openHanded(name) {
+    try {
+        const response = await fetch('article', { headers: { 'x-crosspostrophe': '1', 'x-article': name } });
+        if (response.headers.get('x-crosspostrophe') !== 'ok') throw new Error();
+        const { files, to, ...read } = await response.json();
+        // Such a server gets another port each time, so a draft kept in the browser would stay behind there for good.
+        keepInTab();
+        const unpack = ([file, type, data]) => [file, new Blob([Uint8Array.from(atob(data), char => char.charCodeAt(0))], { type })];
+        await openArticle({ ...read, files: new Map(files.map(unpack)) }, { to });
+    } catch {
+        history.replaceState(null, '', location.pathname + location.search);
+        problem('This article is no longer available here. Ask your assistant for a new link.');
+    }
+}
+
 // index.html#<link> opens that article at once. With edits waiting for the same link, those come back instead.
 function openHash() {
     const given = location.hash.slice(1);
     if (!given) { showWaitingDraft(); return; }
+    const handed = /^article=([\w-]+)$/.exec(given);
+    if (handed) { openHanded(handed[1]); return; }
     let link = given;
     if (!kindOfLink(link)) { try { link = decodeURIComponent(given); } catch { return; } }
     if (draft?.about.url === link) return;

@@ -8,7 +8,10 @@
   web addresses only, checks every redirect and resolved address, and limits size, time and the number of links.
 - The MCP server reads links by the same rules. It opens only Markdown, HTML and text files, writes none, and publishes
   nothing. The text of an article reaches your assistant, so treat instructions inside a stranger's article with care.
-- `--local-links` lifts that rule for the computer the server runs on. Never use it on a public server.
+- For Medium the MCP server also opens the article on a page of its own. That page is reachable from this computer only, under
+  a new random link for every article. Other websites can't read it. The newest twenty articles stay in memory until your
+  assistant stops, and nothing is written to disk.
+- `--local-links` lifts the rule about public addresses for the computer the server runs on. Never use it on a public server.
 
 ## Report a problem
 

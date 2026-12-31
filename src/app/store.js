@@ -2,11 +2,11 @@
 const CHOICES = 'crosspostrophe';
 const DRAFT = 'crosspostrophe-draft';
 
-function load(name) {
-    try { return JSON.parse(localStorage.getItem(name)); } catch { return null; }
+function load(name, place = 'localStorage') {
+    try { return JSON.parse(window[place].getItem(name)); } catch { return null; }
 }
-function save(name, value) {
-    try { localStorage.setItem(name, JSON.stringify(value)); return true; } catch { return false; }
+function save(name, value, place = 'localStorage') {
+    try { window[place].setItem(name, JSON.stringify(value)); return true; } catch { return false; }
 }
 
 export const choices = { site: 'medium', renameSource: true, frontMatter: true, saveFrontMatter: true, images: 'png', wholePage: false, theme: null, ...load(CHOICES) };
@@ -16,7 +16,12 @@ export function remember(change) {
     save(CHOICES, choices);
 }
 
+// A draft that belongs to one tab is still there after a reload, and gone with the tab.
+let place = load(DRAFT, 'sessionStorage') ? 'sessionStorage' : 'localStorage';
+export const isTabOnly = () => place === 'sessionStorage';
+export function keepInTab() { place = 'sessionStorage'; }
+
 /** `text` is the Markdown, `about` tells where it is from, and `isChanged` is true until it was copied or downloaded. */
-export const loadDraft = () => { const draft = load(DRAFT); return typeof draft?.text === 'string' && draft.about ? draft : null; };
-export const saveDraft = draft => save(DRAFT, draft);
-export function forgetDraft() { try { localStorage.removeItem(DRAFT); } catch { /* There is nothing to forget then. */ } }
+export const loadDraft = () => { const draft = load(DRAFT, place); return typeof draft?.text === 'string' && draft.about ? draft : null; };
+export const saveDraft = draft => save(DRAFT, draft, place);
+export function forgetDraft() { try { window[place].removeItem(DRAFT); } catch { /* There is nothing to forget then. */ } }

@@ -100,6 +100,29 @@ test('answers links only to its own page, as data that a browser will not run', 
     assert.equal(image.headers['x-read-type'], 'image/svg+xml');
 });
 
+test('gives an article only to its own page on this computer, and only by its name', async () => {
+    const url = await start({ articles: new Map([['secret', '{"text":"Tea"}']]), offline: false });
+    const own = { ...OWN, 'x-article': 'secret' };
+    const good = await request(url + '/article', own);
+    assert.equal(good.status, 200);
+    assert.equal(good.body.toString(), '{"text":"Tea"}');
+    assert.equal(good.headers['cache-control'], 'no-store');
+    assert.equal(good.headers['access-control-allow-origin'], undefined);
+    const refused = {
+        'without a name': OWN, 'with a wrong name': { ...OWN, 'x-article': 'other' }, 'with a built-in name': { ...OWN, 'x-article': 'constructor' }, 'without the page’s header': { 'x-article': 'secret' },
+        'from another site': { ...own, 'sec-fetch-site': 'cross-site' }, 'from another port': { ...own, 'sec-fetch-site': 'same-site' }, 'under another site’s name': { ...own, host: 'evil.example:80' }, 'under a longer name': { ...own, host: 'localhost.evil.example:80' },
+    };
+    for (const [how, headers] of Object.entries(refused)) {
+        const { status, body } = await request(url + '/article', headers);
+        assert.deepEqual([status, body.toString()], [404, '{}'], how);
+    }
+    assert.equal((await request(url + '/article?name=secret', OWN)).status, 404);
+    assert.equal((await request(url + '/article', own, 'OPTIONS')).status, 405);
+    assert.equal((await request(url + '/sw.js')).status, 404);
+    // The page that people host has no such place at all.
+    assert.equal((await request(await start() + '/article', own)).body.toString(), 'Not found');
+});
+
 test('local links need their option, and the reader can be switched off', async () => {
     assert.equal((await request(await start() + readPath(siteUrl + '/page'), OWN)).status, 403);
     const without = await request(await start({ links: false, localLinks: true }) + readPath(siteUrl + '/page'), OWN);

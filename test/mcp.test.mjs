@@ -101,6 +101,38 @@ describe('the MCP server', { skip: isOldNode && 'It needs a newer Node.' }, () =
         assert.match(medium.notes, /Left to do by hand:\n- Paste image 1 over its marker\. leaf\.svg\. It isn’t online yet/);
         assert.match(medium.notes, /1 relative link became plain text/);
         assert.match(medium.notes, /"Copy for Medium"/);
+        assert.match(medium.notes, /button beside that image that copies it as PNG/);
+    });
+
+    test('says what it wrote differently', async () => {
+        const text = '# Tea\n\nHot[^1] ~~cold~~.\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```\nx\n```\n\n[^1]: Very.';
+        const { notes } = await server.convert({ text, to: 'medium' });
+        assert.match(notes, /Rewritten, because Medium has no other way: table → list, footnote → end note, code → one block\n/);
+        assert.match(notes, /Medium has no struck-through text/);
+        const dev = await server.convert({ text, to: 'dev' });
+        assert.match(dev.notes, /Rewritten, because DEV has no other way: footnote → end note\n/);
+        assert.doesNotMatch(dev.notes, /struck|localhost/);
+        assert.doesNotMatch((await server.convert({ text, to: 'markdown' })).notes, /Rewritten/);
+        assert.doesNotMatch((await server.convert({ text: 'Tea with `~~code~~`.', to: 'medium' })).notes, /Rewritten|struck/);
+    });
+
+    test('opens an article for Medium in the page, for this client only and while it runs', async () => {
+        const own = await open();
+        const linkIn = notes => /http:\/\/localhost:\d+\/#article=[\w-]{32}(?=,)/.exec(notes)[0];
+        const ask = link => fetch(new URL('/article', link), { headers: { 'x-crosspostrophe': '1', 'x-article': link.split('=')[1] } });
+        const links = [];
+        for (let count = 0; count < 21; count++) links.push(linkIn((await own.convert({ text: `# Tea ${count}\n\nHot.`, to: 'medium' })).notes));
+        assert.equal(new Set(links).size, 21);
+        const last = await ask(links[20]);
+        assert.deepEqual(await last.json(), { text: '# Tea 20\n\nHot.', about: { from: 'text' }, files: [], to: 'medium' });
+        // Only the newest twenty are kept.
+        assert.equal((await ask(links[1])).status, 200);
+        assert.equal((await ask(links[0])).status, 404);
+        const page = await fetch(new URL('/', links[0]));
+        assert.match(await page.text(), /<title>crosspostrophe/);
+        // The open connections above do not keep it alive.
+        assert.equal(await own.stop(), 0);
+        await assert.rejects(ask(links[20]));
     });
 
     test('says what the converter had to leave out', async () => {

@@ -7,7 +7,7 @@ canonical_url: https://blog.example.com/tea/
 cover_image: https://blog.example.com/up/tea.jpg
 ---
 
-Water boils at **90 °C** up here 🏔.  
+Water boils at **90 °C** up here 🏔.
 Tea *suffers* for it. See [why](https://blog.example.com/why?utm_source=devto).
 
 ## A table

@@ -1,6 +1,6 @@
 {
   "name": "crosspostrophe",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Move an article between Markdown, HTML, Medium and DEV, in your browser or from an AI assistant.",
   "license": "MIT",
   "author": "Vladislav Kochetov",
@@ -11,9 +11,13 @@
   },
   "keywords": [
     "crosspost",
+    "cross-posting",
     "medium",
     "dev.to",
     "markdown",
+    "markdown-to-medium",
+    "medium-to-markdown",
+    "html-to-markdown",
     "html",
     "converter",
     "editor",

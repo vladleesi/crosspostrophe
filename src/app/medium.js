@@ -128,6 +128,8 @@ const writers = {
     code(story, block) {
         const pre = add(story, 'pre');
         const language = LANGUAGES[block.language.toLowerCase()];
+        // Without a mode Medium guesses a language and colors plain text as code.
+        if (!language) pre.setAttribute('data-code-block-mode', '0');
         if (language) {
             pre.setAttribute('data-code-block-mode', '2');
             pre.setAttribute('spellcheck', 'false');

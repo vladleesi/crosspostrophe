@@ -6,7 +6,7 @@ import { htmlText } from '../app/html.js';
 import { mediumStory } from '../app/medium.js';
 import { fromHtml, readFileText } from '../app/read-file.js';
 import { kindOfLink, LinkError, looksLikeHtml, readLink } from '../app/read-link.js';
-import { listTodos } from '../app/todos.js';
+import { listChanges, listTodos } from '../app/todos.js';
 import { devPost } from '../app/write-markdown.js';
 import { LinkError as Refusal, readLink as readPublicLink } from '../server/read-link.mjs';
 
@@ -60,7 +60,7 @@ const writers = {
 
 /**
  * Converts the article in `file`, behind `link` or in `text` for `to`: markdown, dev, medium or html. Resolves to its title,
- * the converted text, and what is left to do by hand. Throws an Error with a message for the reader.
+ * the converted text, what was rewritten, what is left to do by hand, and what was read. Throws an Error with a message for the reader.
  */
 export async function convert({ file, link, text, to }, { signal, links = true, localLinks = false }) {
     if ([file, link, text].filter(value => value !== undefined).length !== 1) throw new Error('Give exactly one of file, link and text.');
@@ -70,5 +70,5 @@ export async function convert({ file, link, text, to }, { signal, links = true, 
     if (!article.blocks.length) throw new Error('There is no article text in this source.');
     const output = writers[to](article, read.text);
     const { tasks, looks } = listTodos(article, { out: to, images: article.images, source: read.text, from: read.about.from });
-    return { title: article.title, output, tasks, looks };
+    return { title: article.title, output, changes: listChanges(article, { out: to, source: read.text }), tasks, looks, read };
 }

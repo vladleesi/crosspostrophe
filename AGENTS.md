@@ -8,8 +8,14 @@ A static page that moves an article between Markdown, HTML, Medium and DEV, and 
   all three. `main.js` ties the page together, and `scripts/build.mjs` packs it all into `dist/`.
 - `src/mcp/` gives the same converter to AI assistants. jsdom stands in for the browser's document, and `scripts/build.mjs`
   packs everything into `dist-mcp/`, so the package installs nothing. Standard output belongs to the protocol there.
-- `readFileText`, `readLink` and `listTodos` serve both the page and the MCP server, so they may not touch the page itself.
+- `src/mcp/page.js` hands an article to the page on this computer, because Medium takes only what a person copies there. Keep
+  its address on the loopback, its names random and every check in `sendArticle`.
+- `readFileText`, `readLink`, `listChanges` and `listTodos` serve both the page and the MCP server, so they may not touch the page itself.
 - An article must survive the way through the editor. Text that looks like Markdown is escaped in `write-markdown.js`.
+- `src/site/` holds the guides and what else only crosspostrophe.com has. `scripts/build-site.mjs` puts them beside the page in
+  `dist-site/`, which CI publishes. The package, the container and the release's zip hold `dist/` without them, so the page
+  links to guides by their full address. A guide states only what was seen in the real editor or what the converter does,
+  and `checked` is the day somebody last did so. Its Markdown version, the sitemap and `llms.txt` follow from the same file.
 - `src/server/` has no runtime dependencies. `read-link.mjs` fetches addresses that visitors type, so keep every check
   there and add a test for each new one.
 - The page must work offline, as a file opened from disk, and in a subfolder of a static host.

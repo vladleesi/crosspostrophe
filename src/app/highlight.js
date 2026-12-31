@@ -47,11 +47,13 @@ export function showLines(box, lines) {
     while (start < lines.length && start < before.length && lines[start] === before[start]) start++;
     let end = 0;
     while (end < lines.length - start && end < before.length - start && lines[lines.length - 1 - end] === before[before.length - 1 - end]) end++;
-    const html = lines.slice(start, lines.length - end).map(line => `<div>${line}</div>`).join('');
+    // The numbers are in the lines themselves. Safari takes seconds to count a few thousand lines with CSS counters.
+    const html = lines.slice(start, lines.length - end).map((line, index) => `<div data-line="${start + index + 1}">${line}</div>`).join('');
     for (let count = before.length - end - start; count > 0; count--) box.children[start].remove();
     if (html) {
         if (box.children[start]) box.children[start].insertAdjacentHTML('beforebegin', html);
         else box.insertAdjacentHTML('beforeend', html);
     }
+    if (lines.length !== before.length) for (let index = lines.length - end; index < lines.length; index++) box.children[index].dataset.line = index + 1;
     box.lines = lines;
 }

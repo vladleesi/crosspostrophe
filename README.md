@@ -27,7 +27,7 @@ article to fit and lists the few things that are left for you.
 ### In your browser
 
 Open [crosspostrophe.com](https://crosspostrophe.com), drop a file or paste a link, press **Copy for Medium** or
-**Copy for DEV**, and paste.
+**Copy for DEV**, and paste. In Medium, click into the title first, so the title and subtitle land in their places.
 
 ### On your computer
 
@@ -55,6 +55,8 @@ Then ask for what you need:
 
 > Turn post.md into a DEV post and tell me what is left to do by hand.
 
+> Get post.md ready for Medium.
+
 > Save https://example.com/article as Markdown in this folder.
 
 <details>
@@ -67,14 +69,24 @@ Other assistants take the same command in their settings:
 ```
 
 There is one tool, `convert_article`. It takes a file, a link or text, and returns the article as Markdown, a DEV post,
-HTML or HTML for Medium, with a list of what is left to do by hand. It never publishes or writes files. It reads only
-Markdown, HTML and text files, and links to public addresses. The options `--no-links` and `--local-links` work here too.
-It needs Node 22.22.2, 24.15, 26 or newer.
+HTML or HTML for Medium, with a list of what it rewrote and what is left to do by hand. It never publishes or writes files.
+It reads only Markdown, HTML and text files, and links to public addresses. The options `--no-links` and `--local-links`
+work here too. It needs Node 22.22.2, 24.15, 26 or newer.
 
 </details>
 
-Medium takes a story only as copied rich text, so the last step to Medium is always the **Copy for Medium** button on the
-page.
+Medium takes a story only as copied rich text. So for Medium your assistant gives you a link that opens the article on your
+own computer. Press **Copy for Medium**, click into the title of a new story and paste. The link works while the assistant
+is running.
+
+## Guides
+
+- [Markdown to Medium](https://crosspostrophe.com/markdown-to-medium/)
+- [What Medium keeps when you paste](https://crosspostrophe.com/medium-formatting/)
+- [Tables on Medium](https://crosspostrophe.com/medium-tables/)
+- [Cross-post to DEV with a canonical link](https://crosspostrophe.com/crosspost-to-dev/)
+- [Medium to Markdown](https://crosspostrophe.com/medium-to-markdown/)
+- [HTML to Markdown](https://crosspostrophe.com/html-to-markdown/)
 
 ## What goes in
 
@@ -99,6 +111,7 @@ page.
 | Note or callout | Quote | Quote |
 | YouTube, Vimeo, CodePen, DEV's embed tag | Link, which Medium turns into an embed | Embed tag |
 | Footnotes | Numbered notes at the end | Numbered notes at the end |
+| Struck-through text | Ordinary text | Kept |
 
 **Markdown** is saved as it stands in the editor. With images it comes as a zip: the `.md` file and a folder with them.
 **HTML** has plain tags without classes or styles, as the article alone or as a whole page.
@@ -143,7 +156,7 @@ images and offline use need HTTPS. The page also works as a file: open its `inde
 - Video, audio and formulas are left out, and the page says so.
 - Medium doesn't say which language a code block has, so add it after the opening fence.
 - Images you add from files are not part of the saved draft. After a reload, choose them again.
-- Medium and DEV change their editors without notice. The paste behavior was last checked on 2026-12-30.
+- Medium and DEV change their editors without notice. The paste behavior was last checked on 2026-12-31.
 
 ## Develop
 
