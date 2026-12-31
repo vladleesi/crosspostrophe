@@ -373,6 +373,8 @@ test('no bar runs into its neighbor, whatever the width', async ({ page, app, bl
     await page.locator('#link').fill(blog + '/open/theme.html');
     await page.locator('#link').press('Enter');
     await expect(page.locator('#from')).toHaveText('Read from the page');
+    // The system font of Linux is wider than that of a Mac. Verdana is about as wide.
+    await page.evaluate(() => document.documentElement.style.setProperty('--sans', 'Verdana, system-ui'));
     for (const name of ['Medium', 'DEV', 'Markdown', 'HTML']) {
         await pick(page, name);
         for (const width of [861, 940, 1024, 1101, 1241, 1280, 1366, 1440, 1680, 2200]) {

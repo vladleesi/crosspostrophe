@@ -691,6 +691,8 @@ function openHash() {
     $('link').value = link;
     openLink(link);
 }
+new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${document.querySelector('.out').offsetHeight}px`)).observe(document.querySelector('.out'));
+
 addEventListener('hashchange', openHash);
 openHash();
 

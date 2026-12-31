@@ -217,17 +217,25 @@ test('the pages follow the text size set in the browser', async ({ playwright, b
     test.skip(browserName !== 'firefox', 'Only Firefox lets a test set it.');
     const browser = await playwright.firefox.launch({ firefoxUserPrefs: { 'font.size.variable.x-western': 24, 'font.size.monospace.x-western': 24 } });
     try {
-        for (const size of [{ width: 390, height: 664 }, { width: 1288, height: 703 }]) {
+        for (const size of [{ width: 320, height: 664 }, { width: 390, height: 664 }, { width: 1288, height: 703 }]) {
             const page = await browser.newPage({ viewport: size });
+            // The system font of Linux is wider than that of a Mac. Verdana is about as wide.
+            const open = async path => { await page.goto(site + path); await page.evaluate(() => document.documentElement.style.setProperty('--sans', 'Verdana, system-ui')); };
             const tooWide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-            await page.goto(site + 'medium-tables/');
+            await open('medium-tables/');
             await expect(page.locator('body')).toHaveCSS('font-size', '22.5px');
             expect(await tooWide(), `guide at ${size.width}`).toBeLessThanOrEqual(0);
-            await page.goto(site);
+            await open('');
             expect(await tooWide(), `start page at ${size.width}`).toBeLessThanOrEqual(0);
             await page.getByRole('button', { name: 'try an example' }).click();
             await expect(page.getByRole('button', { name: 'Copy for Medium' })).toBeInViewport({ ratio: 1 });
             expect(await tooWide(), `editor at ${size.width}`).toBeLessThanOrEqual(0);
+            // The to-do list opens above the lower bar, not over its buttons.
+            await page.getByRole('button', { name: /by hand/ }).filter({ visible: true }).first().click();
+            const [panel, bar] = await page.evaluate(() => ['#panel', '.out'].map(name => document.querySelector(name).getBoundingClientRect().toJSON()));
+            if (size.width < 860) expect(panel.bottom, `to-do list at ${size.width}`).toBeLessThanOrEqual(bar.top);
+            expect(panel.top, `to-do list at ${size.width}`).toBeGreaterThanOrEqual(0);
+            await page.screenshot({ path: test.info().outputPath(`large-text-${size.width}.png`) });
             await page.close();
         }
     } finally { await browser.close(); }
