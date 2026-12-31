@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.2.0
+
+- An editor. Every article opens as Markdown on the left, and the right side shows the result while you type.
+- Two new ways out. Save an article as Markdown, in a zip with its images, or as clean HTML.
+- Medium stories come in: paste the copied page, drop a file from your Medium export, or open a link with your own copy
+  of the server.
+- DEV posts come in by link, with the Markdown their authors wrote.
+- What is left to do by hand is one list at the bottom right, and an image can be copied right at its marker.
+- Your draft stays in this browser, and nothing replaces unsaved changes without asking.
+- A new design for desktop and phone, with a light and a dark theme to choose from.
+- A table row that starts with a bare number names its column on Medium, such as "Week 1".
+
 ## 0.1.0
 
 The first version.

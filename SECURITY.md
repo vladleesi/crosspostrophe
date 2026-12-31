@@ -1,6 +1,8 @@
 # Security
 
-- Files and pasted text stay in your browser. There are no accounts, no telemetry and no remote scripts.
+- Files and text stay in your browser, and so does the saved draft. There are no accounts, no telemetry and no remote
+  scripts.
+- A link is read from the site it names. For a DEV post that is DEV's public API, for a Medium story Medium's feed.
 - Scripts inside a loaded page never run. Only known tags and plain links reach the preview and the clipboard.
 - A link is read by your browser. If the site refuses, the server the page came from reads it. That server accepts public
   web addresses only, checks every redirect and resolved address, and limits size, time and the number of links.

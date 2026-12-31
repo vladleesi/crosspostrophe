@@ -47,7 +47,7 @@ function collectElement(el, article, blocks) {
     else if (tag === 'FIGURE') addFigure(el, article, blocks);
     else if (tag === 'TABLE') blocks.push(tableBlock(el, article));
     else if (tag === 'UL' || tag === 'OL') blocks.push(listBlock(el, article));
-    else if (tag === 'HR') blocks.push({ type: 'rule' });
+    else if (tag === 'HR' || el.getAttribute('role') === 'separator') blocks.push({ type: 'rule' });
     else if (tag === 'IFRAME') addEmbed(el, article, blocks);
     else if (tag === 'HEADER' && el.querySelector('h1')) return;
     else if (tag === 'DETAILS') {
@@ -63,7 +63,23 @@ function collectElement(el, article, blocks) {
     else collectBlocks(el, article, blocks);
 }
 
+// DEV's own tags, one per line. Their addresses matter on Medium, which embeds a plain link.
+const EMBEDDED = {
+    embed: value => value, gist: value => value, codepen: value => value, codesandbox: value => value.includes('://') ? value : 'https://codesandbox.io/s/' + value,
+    youtube: value => value.includes('://') ? value : 'https://www.youtube.com/watch?v=' + value, vimeo: value => value.includes('://') ? value : 'https://vimeo.com/' + value,
+    github: value => value.includes('://') ? value : 'https://github.com/' + value,
+};
+
+function addLiquid(tag, blocks) {
+    const [, name, value] = /^\{%-?\s*(\w+)\s*([\s\S]*?)\s*-?%\}$/.exec(tag) || [];
+    // The marks around code that holds braces are written again for DEV where they are needed.
+    if (!name || name === 'raw' || name === 'endraw') return;
+    const url = EMBEDDED[name] && webUrl(EMBEDDED[name](value.split(/\s+/)[0]));
+    blocks.push(url ? { type: 'embed', url: url.href, known: true, tag } : { type: 'liquid', name, label: name === 'details' ? value : '', tag });
+}
+
 function addParagraph(el, article, blocks) {
+    if (el.dataset.liquid) { addLiquid(el.dataset.liquid, blocks); return; }
     if (el.textContent.trim() || el.querySelector('img.emoji')) blocks.push({ type: 'paragraph', el });
     for (const img of el.querySelectorAll('img')) addImageBlock(img, null, article, blocks);
 }
@@ -73,7 +89,7 @@ function addHeading(el, article, blocks) {
     // Permalink marks beside a heading, such as "#" or "¶".
     heading.querySelectorAll('a').forEach(link => { if (/^[#¶§🔗\s]*$/u.test(link.textContent) && !link.querySelector('img')) link.remove(); });
     const text = plainText(heading);
-    if (!text || (el.tagName === 'H1' && text === article.title)) return;
+    if (!text || ((el.tagName === 'H1' || !blocks.length) && text === article.title)) return;
     blocks.push({ type: 'heading', level: Math.max(2, Number(el.tagName[1])), el: heading });
 }
 
@@ -126,7 +142,7 @@ function addImageBlock(img, caption, article, blocks) {
     const address = addressOf(img);
     if (!address) return;
     const entry = addImage(article, address, { alt: cleanText(img.getAttribute('alt') || '').trim(), full: img.closest('a')?.getAttribute('href') });
-    if (!caption && article.source === 'markdown' && img.title) {
+    if (!caption && img.title && article.source === 'markdown') {
         caption = img.ownerDocument.createElement('p');
         caption.textContent = img.title;
     }
@@ -148,7 +164,7 @@ function codeBlock(pre, wrapper) {
     copy.querySelectorAll('br').forEach(item => item.replaceWith('\n'));
     const code = copy.querySelector('code');
     const near = [pre, pre.querySelector('code'), pre.parentElement, wrapper, wrapper.querySelector('[data-lang], [data-language]')].filter(Boolean);
-    const language = near.map(el => el.getAttribute('data-lang') || el.getAttribute('data-language') || languageIn([...el.classList])).find(Boolean) || '';
+    const language = near.map(el => el.getAttribute('data-lang') || el.getAttribute('data-language') || el.getAttribute('data-code-block-lang') || languageIn([...el.classList])).find(Boolean) || '';
     // One <code> per line is common, so several of them are read together.
     const source = code && copy.querySelectorAll('code').length === 1 ? code : copy;
     return { type: 'code', language: /^(?:text|plain|plaintext|none|fallback)$/i.test(language) ? '' : language, text: source.textContent.replace(/^\n/, '').replace(/\s+$/, '') };

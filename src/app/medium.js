@@ -9,21 +9,24 @@ const LANGUAGES = {
 };
 for (const name of 'kotlin typescript javascript swift java python bash json xml css yaml sql go rust ruby php diff groovy markdown c cpp csharp scss dart scala r lua perl graphql'.split(' ')) LANGUAGES[name] = name;
 
+// Elements are built in a document of their own, so a picture is not loaded before it is shown.
+const page = document.implementation.createHTMLDocument('');
+
 const DROPPED = new Set(['BUTTON', 'SCRIPT', 'STYLE', 'svg', 'NOSCRIPT']);
 const TAGS = { STRONG: 'strong', B: 'strong', EM: 'em', I: 'em', CITE: 'em' };
 const RAISED = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '+': '⁺', '-': '⁻', n: 'ⁿ' };
 
 function inlineNodes(source, context) {
-    const out = document.createDocumentFragment();
+    const out = page.createDocumentFragment();
     for (const node of source.childNodes) {
         if (node.nodeType === Node.TEXT_NODE) { out.append(cleanText(node.data)); continue; }
         if (node.nodeType !== Node.ELEMENT_NODE) continue;
         const tag = node.tagName;
         if (DROPPED.has(tag)) continue;
         if (tag === 'IMG') { if (isEmoji(node)) out.append(node.alt); continue; }
-        if (tag === 'BR') { out.append(document.createElement('br')); continue; }
+        if (tag === 'BR') { out.append(page.createElement('br')); continue; }
         if (tag === 'CODE' || tag === 'KBD' || tag === 'SAMP' || tag === 'TT') {
-            const code = document.createElement('code');
+            const code = page.createElement('code');
             code.textContent = node.textContent;
             out.append(code);
             continue;
@@ -33,10 +36,10 @@ function inlineNodes(source, context) {
             continue;
         }
         const inner = inlineNodes(node, context);
-        let wrapper = TAGS[tag] ? document.createElement(TAGS[tag]) : null;
+        let wrapper = TAGS[tag] ? page.createElement(TAGS[tag]) : null;
         if (tag === 'A') {
             const href = linkFor(node.getAttribute('href'), context.article, 'medium', context.options);
-            if (href) { wrapper = document.createElement('a'); wrapper.setAttribute('href', href); }
+            if (href) { wrapper = page.createElement('a'); wrapper.setAttribute('href', href); }
         }
         if (wrapper) { wrapper.append(inner); out.append(wrapper); }
         else if (tag === 'Q') out.append('“', inner, '”');
@@ -47,7 +50,7 @@ function inlineNodes(source, context) {
 
 function inline(source, context) {
     const out = inlineNodes(source, context);
-    const walker = document.createTreeWalker(out, NodeFilter.SHOW_TEXT);
+    const walker = page.createTreeWalker(out, NodeFilter.SHOW_TEXT);
     const texts = [];
     while (walker.nextNode()) texts.push(walker.currentNode);
     if (texts.length) {
@@ -58,22 +61,22 @@ function inline(source, context) {
 }
 
 function add(story, tag, content) {
-    const element = document.createElement(tag);
+    const element = page.createElement(tag);
     if (content !== undefined) element.append(content);
     story.append(element);
     return element;
 }
 
 function addImage(story, entry) {
-    if (!entry.medium) { add(story, 'p', `[Paste ${entry.label.toLowerCase()} here: ${entry.name}]`); return; }
-    const img = document.createElement('img');
+    if (!entry.medium) { add(story, 'p', `[Paste ${entry.label.toLowerCase()} here: ${entry.hint}]`); return; }
+    const img = page.createElement('img');
     img.setAttribute('src', entry.medium);
     img.setAttribute('alt', entry.alt);
     add(story, 'p', img);
 }
 
 function addCaption(story, source, context) {
-    const caption = document.createElement('em');
+    const caption = page.createElement('em');
     caption.append(inline(source, context));
     add(story, 'p', caption);
 }
@@ -87,7 +90,7 @@ function addList(story, block, context) {
             const number = block.start + index;
             if (block.ordered && !isInner && number > 1) list.setAttribute('start', number);
         }
-        const line = document.createElement('li');
+        const line = page.createElement('li');
         if (item.checked !== null) line.append(item.checked ? '☑ ' : '☐ ');
         if (item.lead) line.append(inline(item.lead, context));
         list.append(line);
@@ -112,8 +115,12 @@ const writers = {
         if (quoted.type === 'paragraph') add(story, 'blockquote', inline(quoted.el, context));
         else write(story, [quoted], context);
     }),
+    // Only the label of DEV's folding text means something on Medium. Other tags of DEV's have no counterpart.
+    liquid(story, block) {
+        if (block.label) add(story, 'p', Object.assign(page.createElement('strong'), { textContent: block.label }));
+    },
     embed(story, block) {
-        const link = document.createElement('a');
+        const link = page.createElement('a');
         link.setAttribute('href', block.url);
         link.textContent = block.url;
         add(story, 'p', link);
@@ -126,10 +133,10 @@ const writers = {
             pre.setAttribute('spellcheck', 'false');
             pre.setAttribute('data-code-block-lang', language);
         }
-        const content = document.createElement('span');
+        const content = page.createElement('span');
         content.className = 'pre--content';
         block.text.split('\n').forEach((line, index) => {
-            if (index) content.append(document.createElement('br'));
+            if (index) content.append(page.createElement('br'));
             // Medium splits a pasted code block at an empty line. One space keeps the block whole.
             content.append(line.trim() ? line : ' ');
         });
@@ -138,8 +145,10 @@ const writers = {
     table(story, block, context) {
         const list = add(story, 'ul');
         for (const row of block.rows) {
-            const item = document.createElement('li');
-            const name = document.createElement('strong');
+            const item = page.createElement('li');
+            const name = page.createElement('strong');
+            // A bare number says nothing without the name of its column.
+            if (block.head[0] && /^\d+$/.test(plainText(row[0]))) name.append(plainText(block.head[0]), ' ');
             name.append(inline(row[0], context));
             item.append(name);
             row.slice(1).forEach((cell, index) => {
@@ -163,17 +172,12 @@ const write = (story, blocks, context) => blocks.forEach(block => writers[block.
 /** The story as an element whose HTML Medium's editor takes on paste. */
 export function mediumStory(article, options) {
     const context = { article, options };
-    const story = document.createElement('div');
+    const story = page.createElement('div');
     add(story, 'h1', article.title);
     // A small heading directly under the title is Medium's subtitle.
-    if (article.lead && plainText(article.lead)) add(story, 'h4', inline(article.lead, context));
+    if (article.subtitle) add(story, 'h4', article.subtitle);
     if (options.cover && article.cover) addImage(story, article.cover);
     write(story, article.blocks, context);
-    if (article.ending) {
-        const holder = document.createElement('span');
-        holder.append(article.ending.link.cloneNode(true));
-        add(story, 'p', article.ending.label + ': ').append(inline(holder, context));
-    }
     return story;
 }
 

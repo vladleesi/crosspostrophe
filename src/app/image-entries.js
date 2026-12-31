@@ -11,7 +11,13 @@ function linkedOn(site, url) {
     return TAKEN[site].test(url.pathname) || !IMAGE_NAME.test(url.pathname) ? url.href : null;
 }
 
-function blobOf(dataUrl) {
+/** Medium's image service gives the uploaded original when the size and format are left out of the address. */
+export function originalImage(address) {
+    const match = /^https:\/\/(?:miro|cdn-images-\d+)\.medium\.com\/(?:.*\/)?(\d\*[\w-]+\.(?:png|jpe?g|gif|webp))(?:\?.*)?$/i.exec(address);
+    return match ? 'https://miro.medium.com/v2/' + match[1] : address;
+}
+
+export function dataBlob(dataUrl) {
     const match = /^data:(image\/[\w.+-]+)((?:;[^,;]+)*),([\s\S]*)$/i.exec(dataUrl);
     if (!match) return null;
     try {
@@ -21,20 +27,25 @@ function blobOf(dataUrl) {
 }
 
 /**
- * Adds an image to the article. `address` may be a link, a data URL or a path that cannot be resolved yet.
+ * Adds an image to the article. `address` may be a link, a data URL or a path that cannot be completed yet.
  * `full` is a larger version the image links to, used where a site refuses the shown one.
  */
 export function addImage(article, address, { alt = '', cover = false, full = null } = {}) {
-    const local = /^data:/i.test(address) ? blobOf(address) : null;
-    const url = local ? null : webUrl(address, article.imageBase);
     const number = article.images.filter(entry => !entry.cover).length + 1;
-    const larger = full && IMAGE_NAME.test(webUrl(full, article.imageBase)?.pathname || '') ? webUrl(full, article.imageBase) : null;
+    const embedded = /^data:/i.test(address) ? dataBlob(address) : null;
+    if (embedded) {
+        // The bytes move into a file beside the article. As text they would fill the editor.
+        address = `embedded-${cover ? 'cover' : number}.${embedded.type.split('/')[1].replace('jpeg', 'jpg').replace(/\+.*/, '')}`;
+        article.files.set(address, embedded);
+    }
+    const url = embedded ? null : webUrl(originalImage(address), article.imageBase);
+    const largerUrl = full ? webUrl(originalImage(full), article.imageBase) : null;
+    const larger = largerUrl && IMAGE_NAME.test(largerUrl.pathname) && largerUrl.href !== url?.href ? largerUrl : null;
+    const name = fileNameOf(url ? url.pathname : address);
     const entry = {
-        cover, alt, local, label: cover ? 'Cover' : 'Image ' + number,
-        name: local ? 'embedded-image' : fileNameOf(url ? url.pathname : address),
-        src: url ? url.href : null, reachable: null,
-        medium: linkedOn('medium', url) || linkedOn('medium', larger),
-        dev: linkedOn('dev', url) || linkedOn('dev', larger),
+        cover, alt, address, name, label: cover ? 'Cover' : 'Image ' + number, src: url ? url.href : null, full: larger?.href || null,
+        hint: alt ? (alt.length > 60 ? alt.slice(0, 57).trimEnd() + '…' : alt) : name,
+        medium: linkedOn('medium', url) || linkedOn('medium', larger), dev: linkedOn('dev', url) || linkedOn('dev', larger),
     };
     article.images.push(entry);
     return entry;

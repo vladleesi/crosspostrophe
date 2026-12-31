@@ -1,19 +1,12 @@
+import { newArticle } from './article.js';
 import { collectBlocks } from './blocks.js';
 import { addImage, addressOf } from './image-entries.js';
 import { fileNameOf, plainText, webUrl } from './links.js';
+import { isMedium, readMedium } from './read-medium.js';
 
 const BODY = ['[itemprop="articleBody"]', '.article-body', '.entry-content', '.post-content', '.post-body', '.article-content', '.markdown-body', '.e-content', '.prose'];
 const LEAD = '.article-lead, [itemprop="alternativeHeadline"], .article-subtitle, .post-subtitle, .entry-subtitle, .subtitle, .standfirst, .dek';
 const COVER = '.article-cover, .post-cover, .wp-post-image, .post-thumbnail, .featured-image, .cover-image, .post-hero';
-
-export function newArticle(source) {
-    return {
-        source, title: '', lead: null, description: '', tags: [], canonical: null, linkBase: null, imageBase: null,
-        cover: null, coverShown: false, ending: null, blocks: [], images: [], notes: [],
-        // Relative links met while writing, which no address could complete.
-        unresolved: new Set(),
-    };
-}
 
 /** How much running text an element holds, without the parts that frame an article. */
 const proseLength = el => [...el.querySelectorAll('p, li, pre')].reduce((sum, item) => {
@@ -39,25 +32,24 @@ function findBody(page) {
 }
 
 /**
- * Reads a web page into an article. `address` is where the article is published, if the reader entered it.
- * `sourceUrl` is where the page was loaded from. Throws an Error with a message for the reader when there is no article.
+ * Reads a web page into an article. `sourceUrl` is where the page was loaded from. `isPart` marks HTML that was copied out of
+ * a page, which has no head and may have no title. Throws an Error with a message for the reader when there is no article.
  */
-export function readHtml(html, { address = null, sourceUrl = null } = {}) {
+export function readHtml(html, { sourceUrl = null, isPart = false } = {}) {
     const page = new DOMParser().parseFromString(html, 'text/html');
+    if (isMedium(page)) return readMedium(page, { sourceUrl });
     const article = newArticle('html');
     const meta = name => page.querySelector(`meta[property="${name}"], meta[name="${name}"]`)?.getAttribute('content')?.trim() || '';
-    const canonical = webUrl(page.querySelector('link[rel="canonical"]')?.getAttribute('href'), sourceUrl);
-    const published = webUrl(address) || canonical;
-    article.canonical = published?.href || webUrl(sourceUrl)?.href || null;
+    article.canonical = webUrl(page.querySelector('link[rel="canonical"]')?.getAttribute('href'), sourceUrl)?.href || webUrl(sourceUrl)?.href || null;
     article.linkBase = article.imageBase = article.canonical;
 
     const body = findBody(page);
     if (!body) throw new Error('No article text found in this page. Pages that draw their text with JavaScript can’t be read from a link or a saved source file.');
-    const heading = page.querySelector('article h1') || page.querySelector('main h1') || page.querySelector('h1');
+    const heading = page.querySelector('article h1') || page.querySelector('main h1') || page.querySelector('h1') || (isPart ? page.querySelector('h2') : null);
     article.title = (heading && plainText(heading)) || meta('og:title') || page.title.trim();
-    if (!article.title) throw new Error('This page has no title. Add an <h1> or a <title> and load it again.');
+    if (!article.title && !isPart) throw new Error('This page has no title. Add an <h1> or a <title> and load it again.');
     article.description = meta('description') || meta('og:description');
-    article.tags = [...page.querySelectorAll('meta[property="article:tag"]')].map(tag => tag.getAttribute('content') || '');
+    article.tags = [...page.querySelectorAll('meta[property="article:tag"]')].map(tag => (tag.getAttribute('content') || '').trim()).filter(Boolean);
 
     const lead = page.querySelector(LEAD);
     if (lead && !body.contains(lead) && plainText(lead) !== article.title) article.lead = lead;

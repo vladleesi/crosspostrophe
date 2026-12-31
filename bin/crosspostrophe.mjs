@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createApp } from '../src/server/server.mjs';
 
-const HELP = `crosspostrophe turns an HTML or Markdown article into a Medium story and a DEV post.
+const HELP = `crosspostrophe moves an article between Markdown, HTML, Medium and DEV.
 
 Usage: crosspostrophe [options]
 

@@ -1,8 +1,10 @@
+import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import { choose, dist, expect, fixture, markdown, PNG, story, test } from './helpers.mjs';
+import { dist, expect, file, fixture, option, paste, pick, PNG, source, story, test, text } from './helpers.mjs';
 
-const POST = { name: 'post.md', mimeType: 'text/markdown', buffer: Buffer.from('# Post\n\nText with `code`.\n\n![One](one.webp)') };
+const POST = file('post.md', '# Post\n\nText with `code`.\n\n![One](one.webp)');
+const image = (name, type = 'image/png') => ({ name, mimeType: type, buffer: PNG });
 
 test('works after its server is gone', async ({ page, server }) => {
     await page.goto(server.url);
@@ -13,12 +15,12 @@ test('works after its server is gone', async ({ page, server }) => {
     await expect(page.locator('#title')).toHaveText('Hard: cases & more');
     await page.locator('#another').click();
     await page.locator('#link').fill('https://example.com/a');
-    await page.locator('#convert').click();
-    await expect(page.locator('#status')).toContainText('could not be read');
+    await page.locator('#open').click();
+    await expect(page.locator('#card')).toContainText('could not be read');
     // What a browser reports without any network.
     await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false }));
-    await page.locator('#convert').click();
-    await expect(page.locator('#status')).toContainText('offline');
+    await page.locator('#open').click();
+    await expect(page.locator('#card')).toContainText('You’re offline');
 });
 
 test('works as a plain file without any server', async ({ page }) => {
@@ -33,79 +35,196 @@ test('reading a file sends nothing anywhere', async ({ page, app }) => {
     await expect(page.locator('#offline')).toBeVisible();
     page.on('request', request => { if (!/^(?:blob|data):/.test(request.url())) sent.push(request.url()); });
     await page.setInputFiles('#file', POST);
-    await choose(page, 'dev');
+    for (const name of ['DEV', 'Markdown', 'HTML']) await pick(page, name);
+    await expect(page.locator('#text')).toContainText('<h1>');
     expect(sent).toEqual([]);
 });
 
-test('reads links directly, through its server, and from the address bar', async ({ page, app, blog }) => {
-    const throughServer = [];
-    page.on('request', request => { if (request.url().startsWith(app + 'read?')) throughServer.push(request.url()); });
-    await page.goto(app);
-    await page.locator('#link').fill(blog + '/open/theme.html');
-    await page.locator('#link').press('Enter');
-    await expect(page.locator('#title')).toHaveText('Tea at altitude');
-    expect(throughServer).toHaveLength(0);
-    expect(page.url()).toBe(app + '#' + blog + '/open/theme.html');
-    await page.reload();
-    await expect(page.locator('#title')).toHaveText('Tea at altitude');
+test.describe('links', () => {
+    test('are read directly, through the server, and from the address bar', async ({ page, app, blog }) => {
+        const throughServer = [];
+        page.on('request', request => { if (request.url().startsWith(app + 'read?')) throughServer.push(request.url()); });
+        await page.goto(app);
+        await page.locator('#link').fill(blog + '/open/theme.html');
+        await expect(page.locator('#about-link')).toContainText('Web page');
+        await page.locator('#link').press('Enter');
+        await expect(page.locator('#title')).toHaveText('Tea at altitude');
+        expect(throughServer).toHaveLength(0);
+        expect(page.url()).toBe(app + '#' + blog + '/open/theme.html');
+        await page.reload();
+        await expect(page.locator('#title')).toHaveText('Tea at altitude');
 
-    await page.locator('#another').click();
-    await page.locator('#link').fill(blog + '/closed/hard.md');
-    await page.locator('#convert').click();
-    await expect(page.locator('#title')).toHaveText('Hard: cases & more');
-    expect(throughServer).toHaveLength(1);
+        await page.locator('#another').click();
+        await page.locator('#link').fill(blog + '/closed/hard.md');
+        await page.locator('#open').click();
+        await expect(page.locator('#title')).toHaveText('Hard: cases & more');
+        expect(throughServer).toHaveLength(1);
 
-    await page.locator('#another').click();
-    await page.locator('#link').fill(blog + '/open/nothing.md');
-    await page.locator('#convert').click();
-    await expect(page.locator('#status')).toContainText('status 404');
-    await page.locator('#link').fill('not a link');
-    await page.locator('#convert').click();
-    await expect(page.locator('#status')).toContainText('full link');
+        await page.locator('#another').click();
+        await page.locator('#link').fill(blog + '/open/nothing.md');
+        await page.locator('#open').click();
+        await expect(page.locator('#card')).toContainText('status 404');
+        await expect(page.locator('#link')).toHaveValue(blog + '/open/nothing.md');
+        await page.locator('#link').fill('not a link');
+        await page.locator('#open').click();
+        await expect(page.locator('#card')).toContainText('full link');
+    });
+
+    test('to a DEV post bring the Markdown its author wrote', async ({ page, app }) => {
+        const post = { title: 'Tea: hot', description: 'Water boils…', canonical_url: 'https://example.com/tea', tags: ['food', 'physics'], cover_image: 'https://media2.dev.to/cut.png',
+            body_markdown: '---\ntitle: old\ndescription: Why it boils.\ncover_image: https://example.com/cover.png\n---\n\nOne line\nand the next.\n\n{% embed https://youtu.be/abc_def_1 %}\n\n{% raw %}\n```js\na\nb `{{ c }}`\n```\n{% endraw %}\n' };
+        await page.route('https://dev.to/api/articles/someone/tea-1a2b', route => route.fulfill({ json: post, headers: { 'access-control-allow-origin': '*' } }));
+        await page.goto(app);
+        await page.locator('#link').fill('dev.to/someone/tea-1a2b');
+        await expect(page.locator('#about-link')).toContainText('DEV post');
+        await page.locator('#open').click();
+        await expect(page.locator('#from')).toHaveText('Read from DEV');
+        expect(await source(page)).toBe('---\ntitle: "Tea: hot"\ndescription: Why it boils.\ntags: [food, physics]\ncanonical_url: https://example.com/tea\ncover: https://example.com/cover.png\n---\n\n'
+            + 'One line  \nand the next.\n\n{% embed https://youtu.be/abc_def_1 %}\n\n{% raw %}\n```js\na\nb `{{ c }}`\n```\n{% endraw %}\n');
+        await pick(page, 'DEV');
+        expect(await text(page)).toContain('One line  \nand the next.\n\n{% embed https://youtu.be/abc_def_1 %}\n\n{% raw %}\n```js\na\nb `{{ c }}`\n```\n{% endraw %}');
+        await pick(page, 'Medium');
+        expect(await story(page)).toContain('<p>One line<br>and the next.</p>\n<p><a href="https://youtu.be/abc_def_1">https://youtu.be/abc_def_1</a></p>');
+    });
+
+    test('to a Medium story go through its feed, or offer other ways', async ({ page, app }) => {
+        const feed = `<?xml version="1.0"?><rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item><title><![CDATA[Tea & altitude]]></title><guid>https://medium.com/p/0123456789ab</guid><category><![CDATA[food]]></category>
+<content:encoded><![CDATA[<h4>Why water boils early</h4><figure><img alt="" src="https://cdn-images-1.medium.com/max/1024/1*cover-id.png" /></figure><p>Text.</p><h3>Part</h3><pre>a<br>b</pre><img src="https://medium.com/_/stat?event=x" width="1" height="1" alt="">]]></content:encoded></item></channel></rss>`;
+        await page.route(app + 'read?*', route => route.fulfill({ body: feed, headers: { 'x-crosspostrophe': 'ok', 'x-read-type': 'text/xml' } }));
+        await page.goto(app);
+        await page.locator('#link').fill('https://medium.com/@someone/tea-0123456789ab');
+        await page.locator('#open').click();
+        await expect(page.locator('#title')).toHaveText('Tea & altitude');
+        expect(await source(page)).toBe('---\ntitle: Tea & altitude\nsubtitle: Why water boils early\ntags: [food]\ncanonical_url: https://medium.com/@someone/tea-0123456789ab\ncover: https://miro.medium.com/v2/1*cover-id.png\n---\n\nText.\n\n## Part\n\n```\na\nb\n```\n');
+        await page.locator('.notes .todo').click();
+        await expect(page.locator('#panel')).toContainText('A code block has no language');
+        await page.locator('#another').click();
+        await page.locator('#link').fill('https://medium.com/@someone/older-ffffffffffff');
+        await page.locator('#open').click();
+        await expect(page.locator('#card')).toContainText('only the latest stories');
+        for (const way of ['Paste it', 'Use your Medium export', 'Run it on your computer']) await expect(page.locator('#card')).toContainText(way);
+    });
+
+    test('can be cancelled', async ({ page, app }) => {
+        await page.route('https://slow.example/post', () => { /* Never answered. */ });
+        await page.goto(app);
+        await page.locator('#link').fill('https://slow.example/post');
+        await page.locator('#open').click();
+        await page.getByRole('button', { name: 'Cancel' }).click();
+        await expect(page.locator('#open')).toHaveText('Open');
+        await expect(page.locator('#link')).toHaveValue('https://slow.example/post');
+        await expect(page.locator('#card')).toBeHidden();
+    });
 });
 
-test('copies rich text for Medium and Markdown for DEV', async ({ page, app, context, browserName }) => {
+test('copies rich text for Medium, Markdown for DEV, and an image', async ({ page, app, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'Only Chromium lets a test read the clipboard.');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const clipboard = type => page.evaluate(async wanted => (await (await navigator.clipboard.read())[0].getType(wanted)).text(), type);
     await page.goto(app);
-    await page.setInputFiles('#file', fixture('hard.md'));
+    await page.setInputFiles('#file', [POST, image('one.webp', 'image/webp')]);
     await page.getByRole('button', { name: 'Copy for Medium' }).click();
     await expect(page.locator('#toast')).toContainText('Story copied');
-    const html = await clipboard('text/html');
-    expect(html).toContain('data-code-block-lang="kotlin"');
-    expect(html).toContain('<h4>What a converter usually gets wrong</h4>');
-    // Windows stores its own line ends in the clipboard.
-    expect((await clipboard('text/plain')).replace(/\r/g, '')).toContain('val x = "{{ y }}"\n \nval z = 1');
-    await choose(page, 'dev');
+    expect(await clipboard('text/html')).toContain('Text with <code>code</code>');
+    await page.locator('#story').getByRole('button', { name: 'Copy image 1' }).click();
+    await expect(page.locator('#toast')).toContainText('Image 1 copied');
+    expect((await clipboard('image/png')).slice(1, 4)).toBe('PNG');
+    await pick(page, 'DEV');
     await page.getByRole('button', { name: 'Copy for DEV' }).click();
     await expect(page.locator('#toast')).toContainText('Post copied');
-    expect((await clipboard('text/plain')).replace(/\r/g, '')).toBe(await markdown(page));
+    // Windows stores its own line ends in the clipboard.
+    expect((await clipboard('text/plain')).replace(/\r/g, '').trimEnd()).toBe(await text(page));
 
     // A page served without https has no clipboard API.
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
-    await page.getByRole('button', { name: 'Copy title' }).click();
-    await expect(page.locator('#toast')).toContainText('Title copied');
+    await pick(page, 'Markdown');
+    await page.getByRole('button', { name: 'Copy Markdown' }).click();
+    await expect(page.locator('#toast')).toContainText('Markdown copied');
     await page.evaluate(() => { delete navigator.clipboard; });
-    expect(await clipboard('text/plain')).toBe('Hard: cases & more');
+    expect((await clipboard('text/plain')).replace(/\r/g, '')).toBe(POST.buffer.toString());
 });
 
-test('takes images from files by name, one by one or with the article', async ({ page, app }) => {
+test('saves the Markdown with its images, and the HTML', async ({ page, app, blog }) => {
+    const saved = async action => { const waiting = page.waitForEvent('download'); await action(); const download = await waiting; return { name: download.suggestedFilename(), data: await readFile(await download.path()) }; };
     await page.goto(app);
-    await page.setInputFiles('#file', POST);
-    await expect(page.locator('.image .missing').first()).toBeVisible();
-    await page.locator('[data-images="medium"] .use-file input').setInputFiles({ name: 'other.png', mimeType: 'image/png', buffer: PNG });
-    await expect(page.locator('[data-images="medium"] .image img')).toBeVisible();
-    const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save PNG, image 1' }).click();
-    expect((await download).suggestedFilename()).toBe('one.png');
-
-    await page.locator('#another').click();
-    await page.setInputFiles('#file', [{ name: 'one.png', mimeType: 'image/png', buffer: PNG }, POST]);
-    await expect(page.locator('[data-images="medium"] .image img')).toBeVisible();
+    await page.setInputFiles('#file', [file('My post.md', `---\ntitle: Saved\n---\n\n![One](one.png) and ![Far](${blog}/open/far.png)\n\n![Gone](gone.webp)\n`), image('one.png')]);
+    await pick(page, 'Markdown');
+    await expect(page.locator('#note')).toHaveText('Zip: the .md file and 2 images');
+    const zip = await saved(() => page.locator('#first').click());
+    expect(zip.name).toBe('my-post.zip');
+    const content = zip.data.toString('latin1');
+    for (const name of ['my-post.md', 'images/one.png', 'images/far.png']) expect(content).toContain(name);
+    expect(content).toContain('![One](images/one.png) and ![Far](images/far.png)\n\n![Gone](gone.webp)');
+    await expect(page.locator('#toast')).toContainText('1 could not be read and stays a link');
+    await option(page, 'Images');
+    await option(page, 'Images');
+    await option(page, 'Front matter');
+    const plain = await saved(() => page.locator('#first').click());
+    expect(plain.name).toBe('my-post.md');
+    expect(plain.data.toString()).toMatch(/^# Saved\n\n!\[One\]\(one\.png\)/);
+    await pick(page, 'HTML');
+    const html = await saved(() => page.getByRole('button', { name: 'Download .html' }).click());
+    expect(html.name).toBe('my-post.html');
+    expect(html.data.toString()).toContain('<h1>Saved</h1>');
 });
 
-test('takes a dropped file and pasted text', async ({ page, app }) => {
+test('follows the system’s theme until the reader chooses one', async ({ page, app }) => {
+    const theme = () => page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor, document.querySelector('meta[name="theme-color"]').content]);
+    const light = ['light', 'rgb(255, 255, 255)', '#ffffff'];
+    const dark = ['dark', 'rgb(23, 26, 30)', '#171a1e'];
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(app);
+    expect(await theme()).toEqual(light);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(theme).toEqual(dark);
+    await page.getByRole('button', { name: 'Switch to the light theme' }).click();
+    expect(await theme()).toEqual(light);
+    await page.reload();
+    expect(await theme()).toEqual(light);
+    await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
+    expect(await theme()).toEqual(dark);
+    // That was the system's own theme, so the page follows it again.
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(theme).toEqual(light);
+    await expect(page.getByRole('button', { name: 'Switch to the dark theme' })).toBeVisible();
+});
+
+test('no bar runs into its neighbor, whatever the width', async ({ page, app, blog }) => {
+    await page.goto(app);
+    await page.locator('#link').fill(blog + '/open/theme.html');
+    await page.locator('#link').press('Enter');
+    await expect(page.locator('#from')).toHaveText('Read from the page');
+    for (const name of ['Medium', 'DEV', 'Markdown', 'HTML']) {
+        await pick(page, name);
+        for (const width of [861, 940, 1024, 1101, 1241, 1280, 1366, 1440, 1680, 2200]) {
+            await page.setViewportSize({ width, height: 800 });
+            const clashes = await page.evaluate(() => ['.doc', '.out', '.status', '.notes'].flatMap(selector => {
+                const bar = document.querySelector(selector);
+                const box = bar.getBoundingClientRect();
+                const parts = [...bar.querySelectorAll('button, a, h1, span:not(.cap):not(.bar):not(#counts *):not(button span):not(a span)')].filter(part => part.id !== 'options' && part.getClientRects().length && part.textContent.trim());
+                const boxes = parts.map(part => ({ name: part.textContent.trim().slice(0, 24), rect: part.getBoundingClientRect() })).filter(({ rect }) => rect.width > 1);
+                const outside = boxes.filter(({ rect }) => rect.left < box.left - 1 || rect.right > box.right + 1 || rect.bottom > box.bottom + 1).map(({ name }) => `${name} leaves ${selector}`);
+                const over = boxes.flatMap((a, index) => boxes.slice(index + 1).filter(b => a.rect.left < b.rect.right - 1 && b.rect.left < a.rect.right - 1 && a.rect.top < b.rect.bottom - 1 && b.rect.top < a.rect.bottom - 1).map(b => `${a.name} over ${b.name}`));
+                return [...outside, ...over];
+            }));
+            expect(clashes, `${name} at ${width}px`).toEqual([]);
+            // From a usual laptop on, each bar keeps to one line.
+            if (width >= 1241) expect(await page.evaluate(() => [document.querySelector('.out').offsetHeight, document.querySelector('.notes').offsetHeight]), `${name} at ${width}px`).toEqual([40, 28]);
+        }
+    }
+});
+
+test('shows dropped files that fit no image before it opens the article', async ({ page, app }) => {
+    await page.goto(app);
+    await page.setInputFiles('#file', [POST, image('one.png'), image('diagram.png')]);
+    await expect(page.locator('#card')).toContainText('1 image did not match');
+    await expect(page.locator('#card li').nth(1)).toHaveText('one.pngimage 1');
+    await expect(page.locator('#card li').nth(2)).toHaveText('diagram.pngno match');
+    await page.locator('#card').getByRole('button', { name: 'Open' }).click();
+    await expect(page.locator('#story').getByRole('button', { name: /image 1/ })).toBeVisible();
+});
+
+test('takes a dropped file, and pasted text of every kind', async ({ page, app, blog }) => {
     await page.goto(app);
     await page.evaluate(() => {
         const data = new DataTransfer();
@@ -115,31 +234,120 @@ test('takes a dropped file and pasted text', async ({ page, app }) => {
     });
     await expect(page.locator('#title')).toHaveText('Dropped');
     await expect(page.locator('#veil')).toBeHidden();
-    await page.evaluate(() => {
-        const data = new DataTransfer();
-        data.setData('text/plain', '# Pasted\n\nText.');
-        // Firefox leaves the data out when it is given to the constructor.
-        const paste = new ClipboardEvent('paste', { bubbles: true });
-        Object.defineProperty(paste, 'clipboardData', { value: data });
-        document.body.dispatchEvent(paste);
+    await page.locator('#another').click();
+    await paste(page, { 'text/plain': '# Markdown\n\nText.', 'text/html': '<div><span># Markdown</span></div>' });
+    await expect(page.locator('#title')).toHaveText('Markdown');
+    await page.locator('#another').click();
+    await paste(page, { 'text/plain': 'Copied\nA table', 'text/html': '<meta charset="utf-8"><h2>Copied</h2><p>A <b>table</b></p><table><tr><th>a</th></tr><tr><td>1</td></tr></table>' });
+    await expect(page.locator('#title')).toHaveText('Copied');
+    expect(await source(page)).toBe('---\ntitle: Copied\n---\n\nA **table**\n\n| a |\n| --- |\n| 1 |\n');
+    await page.locator('#another').click();
+    await paste(page, { 'text/plain': ` ${blog}/open/hard.md\n` });
+    await expect(page.locator('#title')).toHaveText('Hard: cases & more');
+});
+
+test('keeps a draft and asks before another article replaces its changes', async ({ page, app }) => {
+    await page.goto(app);
+    await page.getByRole('button', { name: 'write in the editor' }).click();
+    await page.keyboard.type('My draft');
+    await expect(page.locator('#title')).toHaveText('My draft');
+    await expect(page.locator('.status [data-saved]')).toHaveText('Saved in this browser');
+    await page.reload();
+    await expect(page.locator('#card')).toContainText('You were writing “My draft”');
+    await page.setInputFiles('#file', POST);
+    await expect(page.locator('#ask')).toContainText('You were writing “My draft”');
+    await page.getByRole('button', { name: 'Keep writing' }).last().click();
+    await expect(page.locator('#work')).toBeHidden();
+    await page.locator('#card').getByRole('button', { name: 'Keep writing' }).click();
+    expect(await source(page)).toContain('title: My draft');
+    await page.locator('#another').click();
+    await page.setInputFiles('#file', POST);
+    await page.getByRole('button', { name: 'Go on without it' }).click();
+    await expect(page.locator('#title')).toHaveText('Post');
+    // Nothing was changed in this one, so the next opens without a question.
+    await page.setInputFiles('#file', fixture('hard.md'));
+    await expect(page.locator('#title')).toHaveText('Hard: cases & more');
+});
+
+test.describe('the editor', () => {
+    test('formats the selection, and the browser can undo it', async ({ page, app }) => {
+        await page.goto(app);
+        await page.setInputFiles('#file', file('a.md', 'one two\nthree\n'));
+        const select = (from, to) => page.locator('#editor').evaluate((field, [start, end]) => { field.focus(); field.setSelectionRange(start, end); }, [from, to]);
+        const press = name => page.getByRole('toolbar').getByRole('button', { name }).click();
+        await select(4, 7);
+        await press('Bold');
+        expect(await source(page)).toBe('one **two**\nthree\n');
+        await press('Bold');
+        expect(await source(page)).toBe('one two\nthree\n');
+        await press('Link');
+        expect(await source(page)).toBe('one [two](https://)\nthree\n');
+        await page.keyboard.press('ControlOrMeta+z');
+        expect(await source(page)).toBe('one two\nthree\n');
+        await select(0, 10);
+        await press('List');
+        expect(await source(page)).toBe('- one two\n- three\n');
+        await press('Code');
+        expect(await source(page)).toBe('```\n- one two\n- three\n```\n\n');
+        await select(0, 0);
+        await press('Heading');
+        expect(await source(page)).toMatch(/^## ```/);
     });
-    await expect(page.locator('#title')).toHaveText('Pasted');
-    expect(await story(page)).toBe('<h1>Pasted</h1>\n<p>Text.</p>');
+
+    test('lays the text exactly over its colored copy at any width', async ({ page, app }) => {
+        const long = 'word '.repeat(60) + 'averyveryverylongwordwithoutanybreak'.repeat(6) + ' **bold text that is long enough to wrap somewhere in the middle of it** [link](https://example.com/a/very/long/address/that/has/to/break) end';
+        await page.goto(app);
+        await page.setInputFiles('#file', file('long.md', `# ${long}\n\n${long}\n\n- ${long}\n\n\`\`\`\n\tcode ${long}\n\`\`\`\n\n| ${long} | b |\n\n${'日本語の文章です。'.repeat(30)}\n\n`));
+        for (const width of [1440, 1113, 900, 390]) {
+            await page.setViewportSize({ width, height: 800 });
+            if (width < 860) await page.locator('.views').getByRole('button', { name: 'Article' }).click();
+            const [field, copy] = await page.locator('#editor').evaluate(area => {
+                const twin = document.getElementById('copy').getBoundingClientRect().height;
+                area.style.blockSize = '0';
+                const own = area.scrollHeight;
+                area.style.blockSize = '';
+                return [own, twin];
+            });
+            expect(Math.abs(field - copy), `${width}px: ${field} and ${copy}`).toBeLessThanOrEqual(2);
+        }
+    });
+
+    test('shows the result while typing', async ({ page, app }) => {
+        await page.goto(app);
+        await page.setInputFiles('#file', POST);
+        await page.locator('#editor').evaluate(field => { field.focus(); field.setSelectionRange(field.value.length, field.value.length); });
+        await page.keyboard.type('\n\n## New part');
+        await expect(page.locator('#story h3')).toHaveText('New part');
+        await expect(page.locator('#position')).toHaveText('Ln 7, Col 12');
+        await expect(page.locator('#copy > div').nth(6)).toHaveClass('current');
+    });
 });
 
 for (const colorScheme of ['light', 'dark']) {
     test(`has no accessibility violations in the ${colorScheme} theme and fits a phone`, async ({ page, app }) => {
         await page.emulateMedia({ colorScheme });
-        await page.setViewportSize({ width: 320, height: 700 });
-        await page.goto(app);
         const check = async () => {
             expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => [id, nodes.map(node => node.html.slice(0, 120))])).toEqual([]);
             expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
         };
-        await check();
-        await page.setInputFiles('#file', fixture('hard.md'));
-        await check();
-        await choose(page, 'dev');
-        await check();
+        await page.goto(app);
+        for (const size of [{ width: 1440, height: 900 }, { width: 320, height: 640 }]) {
+            await page.setViewportSize(size);
+            await check();
+            await page.setInputFiles('#file', fixture('hard.md'));
+            await pick(page, 'Medium');
+            await expect(page.locator('#story h1')).toBeVisible();
+            await page.locator('.todo:visible').first().click();
+            await check();
+            await page.keyboard.press('Escape');
+            await expect(page.locator('#panel')).toBeHidden();
+            await pick(page, 'DEV');
+            await check();
+            if (size.width < 860) {
+                await page.locator('.views').getByRole('button', { name: 'Article' }).click();
+                await check();
+            }
+            await page.locator('#home').click();
+        }
     });
 }

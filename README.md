@@ -2,16 +2,15 @@
 
 [![CI](https://github.com/vladleesi/crosspostrophe/actions/workflows/ci.yml/badge.svg)](https://github.com/vladleesi/crosspostrophe/actions/workflows/ci.yml)
 
-Turn an HTML or Markdown article into a Medium story and a DEV post, in your browser.
+Move an article between Markdown, HTML, Medium and DEV, in your browser.
 
-Medium and DEV each lose something when you paste an article: tables, empty lines in code, captions, WebP images.
-crosspostrophe rewrites those parts into what each editor keeps, gives you one copy button per site, and lists what
-is left to do by hand.
+Open an article once. It becomes Markdown you can edit on the left, and the right side shows what Medium, DEV, a Markdown
+file or an HTML page gets. Tables, code, captions and images are rewritten into what each place keeps, and a short list
+names what is left to do by hand.
 
 ## Use it
 
-**Right away:** open [vladleesi.dev/crosspostrophe](https://vladleesi.dev/crosspostrophe/). Files and pasted text stay in
-your browser, and links work for sites that allow reading.
+**Right away:** open [vladleesi.dev/crosspostrophe](https://vladleesi.dev/crosspostrophe/).
 
 **As a file of your own:** download `crosspostrophe-page.zip` from the
 [latest release](https://github.com/vladleesi/crosspostrophe/releases/latest), unpack it and open `index.html`.
@@ -25,19 +24,22 @@ npm ci
 npm start
 ```
 
-Open <http://localhost:8217>. Either way, give it an article as:
+Open <http://localhost:8217>. `http://localhost:8217/#https://example.com/article` opens an article at once.
 
-- a link to a web page or a Markdown file, also a file page on GitHub, GitLab or Codeberg
-- an `.html` or `.md` file, together with its images if they are not online yet
-- text pasted anywhere on the page
+## What goes in
 
-`http://localhost:8217/#https://example.com/article` opens an article at once.
+| Source | How |
+| --- | --- |
+| Markdown, HTML | A file, together with its images, or pasted text |
+| Web page, file on GitHub, GitLab or Codeberg | Its link. Sites that don't let other pages read them need the server |
+| DEV post | Its link. You get the Markdown its author wrote |
+| Medium story | Copy the whole page in Medium and paste it here, or drop a file from the `posts` folder of your Medium export. With the server, a link works for an author's latest stories |
 
-## What it changes
+## What comes out
 
 | In your article | On Medium | On DEV |
 | --- | --- | --- |
-| Table | A list with one sentence per row | Markdown table |
+| Table | A list with one line per row | Markdown table |
 | Code | One block that keeps its language | Fenced block, with Liquid marks made safe |
 | JPEG, PNG, GIF | Imported by link | Shown by link |
 | WebP | Marker and a button that copies it as PNG | Shown by link |
@@ -45,16 +47,19 @@ Open <http://localhost:8217>. Either way, give it an article as:
 | Caption | Italic line under the image | Italic line under the image |
 | Nested list | One level | Kept |
 | Note or callout | Quote | Quote |
-| YouTube, Vimeo, CodePen | Link, which Medium turns into an embed | Embed tag |
+| YouTube, Vimeo, CodePen, DEV's embed tag | Link, which Medium turns into an embed | Embed tag |
 | Footnotes | Numbered notes at the end | Numbered notes at the end |
-| Relative links | Completed from the published address | Completed from the published address |
 
-Front matter in YAML or TOML fills in the title, subtitle, description, tags, cover and canonical link.
+**Markdown** is saved as it stands in the editor. With images it comes as a zip: the `.md` file and a folder with them.
+**HTML** has plain tags without classes or styles, as the article alone or as a whole page.
 
-## Offline
+Front matter in YAML or TOML holds the title, subtitle, description, tags, cover and canonical link. The canonical link
+also completes relative links and images.
 
-Files are read in the tab and are never uploaded. After the first visit the page also opens without a network. You
-can even skip the server: `npm run build` writes `dist/index.html`, one file that works when you double-click it.
+## Private and offline
+
+Files and text are read in the tab and never uploaded. The article you work on is saved in this browser only. After the
+first visit the page opens without a network too.
 
 ## Host it
 
@@ -69,8 +74,7 @@ Many sites do not let another page read them, so the server fetches those for th
 addresses only, checks every redirect, limits size and time, and allows 60 links a minute per visitor address. Behind
 a proxy all visitors share that address, so set a limit in the proxy as well. `--no-links` switches this part off.
 
-**As static files.** Upload `dist/` to any host, also into a subfolder. Files, pasted text and links to sites that
-allow reading, such as raw files on GitHub, still work. Copying images and offline use need HTTPS.
+**As static files.** Upload `dist/` to any host, also into a subfolder. Copying images and offline use need HTTPS.
 
 | Option | Meaning |
 | --- | --- |
@@ -83,6 +87,8 @@ allow reading, such as raw files on GitHub, still work. Copying images and offli
 
 - Pages that draw their text with JavaScript cannot be read from a link.
 - Video, audio and formulas are left out, and the page says so.
+- Medium doesn't say which language a code block has, so add it after the opening fence.
+- Images you add from files are not part of the saved draft. After a reload, choose them again.
 - Medium and DEV change their editors without notice. The paste behavior was last checked on 2026-12-30.
 
 ## Develop

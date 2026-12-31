@@ -7,137 +7,162 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
-    <title>crosspostrophe · HTML and Markdown to Medium and DEV</title>
-    <meta name="description" content="Turn an HTML or Markdown article into a Medium story and a DEV post, in your browser.">
+    <meta name="theme-color" content="#ffffff">
+    <title>crosspostrophe · Markdown, HTML, Medium and DEV</title>
+    <meta name="description" content="Move an article between Markdown, HTML, Medium and DEV, in your browser.">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="manifest" href="manifest.webmanifest">
+    <script>/*THEME*/</script>
     <style>/*STYLE*/</style>
 </head>
 <body>
-<header class="bar">
-    <button type="button" class="brand" id="home" aria-label="crosspostrophe, start over">
-        <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="15" class="brand-tile"/><path class="brand-marks" d="M17 15h12.500v12.500c0 9.500-4.200 15.600-12.500 18.500l-2.200-4.600c4.400-1.900 6.800-4.800 7.200-8.900h-5zM36.500 15H49v12.500C49 37 44.800 43.100 36.500 46l-2.200-4.600c4.400-1.900 6.800-4.800 7.200-8.900h-5z"/></svg>
-        <span>crosspostrophe</span>
-    </button>
-    <span class="ready" id="offline" hidden>Ready offline</span>
-</header>
-<main>
-    <section class="start" id="start">
-        <h1>One article, ready for Medium and DEV</h1>
-        <p class="intro">Load a web page or a Markdown file. Tables, code, captions and images are rewritten into what each editor keeps when you paste.</p>
-        <form class="link" id="link-form" novalidate>
-            <label for="link">Link to the article</label>
-            <div class="link-row">
-                <input type="url" id="link" placeholder="https://" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="status">
-                <button type="submit" class="primary" id="convert">Convert</button>
-            </div>
-        </form>
-        <label class="drop">
-            <input type="file" id="file" multiple accept=".html,.htm,.xhtml,.md,.markdown,.mdx,.txt,text/html,text/markdown,text/plain,image/*">
-            <strong>Choose a file</strong>
-            <span>or drop it here, HTML or Markdown. Add its images in the same go if they aren’t online yet.</span>
-        </label>
-        <p class="status" id="status" role="status"></p>
-        <p class="aside">Files are read in this tab and are never uploaded. You can also paste a link or text anywhere on this page, or <button type="button" class="plain" id="example">try an example</button>.</p>
-    </section>
+<svg hidden>
+    <symbol id="i-logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#d6412b"/><path fill="#fff" d="M17 15h12.500v12.500c0 9.500-4.200 15.600-12.500 18.500l-2.200-4.600c4.400-1.900 6.800-4.800 7.200-8.900h-5zM36.500 15H49v12.500C49 37 44.800 43.100 36.500 46l-2.200-4.600c4.400-1.900 6.800-4.800 7.200-8.900h-5z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M14.768 3.96v.001l-.002-.005a9.08 9.08 0 0 0-.218-.779c-.13-.394.21-.8.602-.67.29.096.575.205.855.328l.01.005A10.002 10.002 0 0 1 12 22a10.002 10.002 0 0 1-9.162-5.985l-.004-.01a9.722 9.722 0 0 1-.329-.855c-.13-.392.277-.732.67-.602.257.084.517.157.78.218l.004.002A9 9 0 0 0 14.999 6a9.09 9.09 0 0 0-.231-2.04ZM16.5 6c0 5.799-4.701 10.5-10.5 10.5-.426 0-.847-.026-1.26-.075A8.5 8.5 0 1 0 16.425 4.74c.05.413.075.833.075 1.259Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14Zm0-1.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 1 0 0 11Zm-5.657.157a.75.75 0 0 1 0 1.06l-1.768 1.768a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734l1.767-1.768a.75.75 0 0 1 1.061 0ZM3.515 3.515a.75.75 0 0 1 1.06 0l1.768 1.768a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L3.515 4.575a.75.75 0 0 1 0-1.06ZM12 0a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-1.5 0V.75A.75.75 0 0 1 12 0ZM4 12a.75.75 0 0 1-.75.75H.75a.75.75 0 0 1 0-1.5h2.5A.75.75 0 0 1 4 12Zm8 8a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-1.5 0v-2.5A.75.75 0 0 1 12 20Zm12-8a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h2.5A.75.75 0 0 1 24 12Zm-6.343 5.657a.75.75 0 0 1 1.06 0l1.768 1.768a.751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018l-1.768-1.767a.75.75 0 0 1 0-1.061Zm2.828-14.142a.75.75 0 0 1 0 1.06l-1.768 1.768a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l1.767-1.768a.75.75 0 0 1 1.061 0Z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9.500 13.500 12 11l2.500 2.500"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.500v7l6-3.500z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.1M4.500 12h.1M4.500 18h.1"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M8 16 17 7M9 7h8v8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.1"/></symbol>
+</svg>
+<input type="file" id="file" class="away" multiple tabindex="-1" aria-hidden="true" accept=".html,.htm,.xhtml,.md,.markdown,.mdx,.txt,text/html,text/markdown,text/plain,image/*">
 
-    <section class="result" id="result" aria-labelledby="title" hidden>
-        <div class="heading">
-            <div>
-                <h1 id="title" tabindex="-1"></h1>
-                <p class="soft" id="summary"></p>
-            </div>
-            <button type="button" id="another">Load another</button>
-        </div>
-        <div class="options">
-            <div class="field">
-                <label for="address">Published at</label>
-                <input type="url" id="address" placeholder="https://your-site.com/article" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="address-hint">
-                <p class="hint" id="address-hint"></p>
-            </div>
-            <div class="switches">
-                <label id="cover-option"><input type="checkbox" id="cover"> <span>Include the cover image</span></label>
-                <label id="source-option"><input type="checkbox" id="rename-source"> <span>Name the new site in campaign links <span class="soft">(utm_source)</span></span></label>
-            </div>
-        </div>
-        <fieldset class="sites">
-            <legend>Where are you posting?</legend>
-            <label><input type="radio" name="site" value="medium"><span>Medium</span></label>
-            <label><input type="radio" name="site" value="dev"><span>DEV</span></label>
-        </fieldset>
-        <div class="work">
-            <div class="guide">
-                <ol class="steps" data-site="medium">
-                    <li>
-                        <h2>Copy the story</h2>
-                        <button type="button" class="primary wide" data-copy="medium">Copy for Medium</button>
-                    </li>
-                    <li>
-                        <h2>Paste it into a blank story</h2>
-                        <a class="button" href="https://medium.com/new-story" target="_blank" rel="noopener noreferrer">Open Medium</a>
-                    </li>
-                    <li data-images="medium">
-                        <h2></h2>
-                        <p class="soft">Medium imports JPEG, PNG and GIF by link. For each image below the story has a marker with its number. Copy the image and paste it over the marker.</p>
-                        <div class="images"></div>
-                    </li>
-                    <li data-canonical>
-                        <h2>Set the canonical link</h2>
-                        <p class="soft">It tells search engines where the original is. You find it in the story’s settings, under Advanced settings.</p>
-                        <button type="button" data-copy="canonical">Copy link</button>
-                    </li>
-                </ol>
-                <ol class="steps" data-site="dev" hidden>
-                    <li>
-                        <h2>Copy the post</h2>
-                        <fieldset class="modes">
-                            <legend>Your DEV editor</legend>
-                            <label><input type="radio" name="dev-mode" value="body"> <span>Rich + Markdown <small>copies the text, the fields come next</small></span></label>
-                            <label><input type="radio" name="dev-mode" value="front"> <span>Basic Markdown <small>copies everything with front matter</small></span></label>
-                        </fieldset>
-                        <div class="field">
-                            <label for="tags">Tags</label>
-                            <input type="text" id="tags" placeholder="up to four, separated by commas" autocomplete="off" autocapitalize="none" spellcheck="false">
-                        </div>
-                        <button type="button" class="primary wide" data-copy="dev">Copy for DEV</button>
-                    </li>
-                    <li>
-                        <h2>Paste it into a new post</h2>
-                        <a class="button" href="https://dev.to/new" target="_blank" rel="noopener noreferrer">Open DEV</a>
-                    </li>
-                    <li id="dev-fields">
-                        <h2>Fill in the fields</h2>
-                        <div class="row">
-                            <button type="button" data-copy="title">Copy title</button>
-                            <button type="button" data-copy="tags">Copy tags</button>
-                            <button type="button" data-copy="cover">Copy cover link</button>
-                            <button type="button" data-copy="canonical">Copy canonical link</button>
-                        </div>
-                    </li>
-                    <li data-images="dev">
-                        <h2></h2>
-                        <p class="soft">DEV shows JPEG, PNG, GIF and WebP by link. Save each image below, upload it in DEV’s editor and put its link in place of the marker.</p>
-                        <div class="images"></div>
-                    </li>
-                </ol>
-                <div class="checks" id="checks">
-                    <h2>Worth a look before you publish</h2>
-                    <ul></ul>
+<div class="start" id="start">
+    <header class="top">
+        <svg class="logo"><use href="#i-logo"/></svg>
+        <span class="name">crosspostrophe</span>
+        <button type="button" class="mark-button push" id="theme"><svg aria-hidden="true"><use/></svg></button>
+        <a class="mark-button" href="https://github.com/vladleesi/crosspostrophe" aria-label="Source on GitHub" title="Source on GitHub"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
+    </header>
+    <main>
+        <section class="ask">
+            <h1>Move an article between Markdown, HTML, Medium and DEV</h1>
+            <p class="intro">Open it once, take it out in any of the four. <span class="wide-only">Tables, code, captions and images are rewritten into what each place keeps.</span></p>
+            <form id="link-form" novalidate>
+                <label for="link" class="cap">link to an article</label>
+                <div class="link-field">
+                    <input id="link" type="url" placeholder="https://" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="about-link">
+                    <button type="submit" class="btn primary" id="open">Open</button>
                 </div>
-            </div>
-            <div class="preview">
-                <h2 id="preview-title">Preview</h2>
-                <div class="story" id="story" role="region" aria-labelledby="preview-title" tabindex="0"></div>
-                <textarea id="markdown" readonly aria-labelledby="preview-title" spellcheck="false" hidden></textarea>
+                <p id="about-link" class="about-link" role="status"></p>
+                <div class="other-ways">
+                    <span class="wide-only">or</span>
+                    <button type="button" class="btn quiet" data-do="choose"><svg><use href="#i-file"/></svg>choose a file</button>
+                    <button type="button" class="btn quiet" data-do="write"><svg><use href="#i-pen"/></svg>write in the editor</button>
+                    <button type="button" class="btn quiet" data-do="example"><svg><use href="#i-play"/></svg>try an example</button>
+                </div>
+            </form>
+            <div id="card" class="card" hidden></div>
+            <p class="hint wide-only">Dropping a file or pasting a link or text anywhere on this page works too.</p>
+        </section>
+        <aside aria-label="What goes in and what comes out">
+            <dl>
+                <dt class="cap accent">in</dt><dd class="strong">Anything that holds an article</dd>
+                <dt class="cap">link</dt><dd>Web page, Medium story, DEV post, repository file</dd>
+                <dt class="cap">file</dt><dd>Markdown, HTML, a story from your Medium export</dd>
+                <dt class="cap">text</dt><dd>Markdown or HTML, pasted or written here</dd>
+            </dl>
+            <dl>
+                <dt class="cap accent">out</dt><dd class="strong">Pick after it loads, switch any time</dd>
+                <dt class="cap">post</dt><dd><b>Medium, DEV.</b> Copy, paste, short to-do list</dd>
+                <dt class="cap">save</dt><dd><b>Markdown, HTML.</b> Copy or download, images included</dd>
+            </dl>
+        </aside>
+    </main>
+    <footer class="bottom">
+        <span class="state" id="offline" hidden>Ready offline</span>
+        <span class="push">Files and text are read in this tab and are never uploaded</span>
+    </footer>
+</div>
+
+<div class="work" id="work" data-view="result" hidden>
+    <header class="doc">
+        <button type="button" class="home" id="home" aria-label="crosspostrophe, start over"><svg class="logo"><use href="#i-logo"/></svg></button>
+        <h1 id="title" tabindex="-1"></h1>
+        <span class="cap where" id="where"></span>
+        <span class="space"></span>
+        <button type="button" class="btn quiet wide-only" id="again">Read again</button>
+        <button type="button" class="btn quiet wide-only" id="another">Open another</button>
+        <div class="views" role="group" aria-label="View">
+            <button type="button" class="tab" data-view="article">Article</button>
+            <button type="button" class="tab" data-view="result">Result</button>
+        </div>
+    </header>
+    <section class="out" aria-label="Destination">
+        <div class="tabs">
+            <span class="cap wide-only">post to</span>
+            <button type="button" class="tab" data-out="medium">Medium</button>
+            <button type="button" class="tab" data-out="dev">DEV</button>
+            <span class="bar" aria-hidden="true"></span>
+            <span class="cap wide-only">save as</span>
+            <button type="button" class="tab" data-out="markdown">Markdown</button>
+            <button type="button" class="tab" data-out="html">HTML</button>
+        </div>
+        <div class="actions">
+            <button type="button" class="btn quiet narrow-only todo" data-do="todo" aria-haspopup="dialog"></button>
+            <span class="space"></span>
+            <a class="btn quiet" id="visit" target="_blank" rel="noopener noreferrer"></a>
+            <button type="button" class="btn" id="second"></button>
+            <button type="button" class="btn primary" id="first"></button>
+        </div>
+    </section>
+    <main>
+    <section class="article" aria-label="Article">
+        <div class="rail" role="toolbar" aria-label="Formatting">
+            <button type="button" class="btn quiet" data-format="bold" aria-label="Bold" title="Bold"><b>B</b></button>
+            <button type="button" class="btn quiet" data-format="italic" aria-label="Italic" title="Italic"><i>I</i></button>
+            <button type="button" class="btn quiet" data-format="heading" aria-label="Heading" title="Heading"><b>H</b></button>
+            <button type="button" class="btn quiet" data-format="link" aria-label="Link" title="Link"><svg><use href="#i-link"/></svg></button>
+            <button type="button" class="btn quiet" data-format="code" aria-label="Code" title="Code"><svg><use href="#i-code"/></svg></button>
+            <button type="button" class="btn quiet" data-format="image" aria-label="Image" title="Image from a file"><svg><use href="#i-image"/></svg></button>
+            <button type="button" class="btn quiet" data-format="list" aria-label="List" title="List"><svg><use href="#i-list"/></svg></button>
+            <span class="saved narrow-only state" data-saved></span>
+        </div>
+        <div class="scroll" id="article-scroll">
+            <div class="paper">
+                <div class="code" id="copy" aria-hidden="true"></div>
+                <textarea id="editor" aria-label="Article in Markdown" spellcheck="true" autocapitalize="sentences" placeholder="Write or paste Markdown here"></textarea>
             </div>
         </div>
     </section>
-</main>
-<div class="veil" id="veil" hidden><strong>Drop to load</strong></div>
+    <section class="result" id="result" tabindex="0">
+        <div class="story" id="story"></div>
+        <div class="code" id="text"></div>
+    </section>
+    </main>
+    <footer class="status">
+        <span id="counts"><span id="from"></span></span>
+        <span id="position"></span>
+        <span class="state" data-saved></span>
+    </footer>
+    <section class="notes" aria-label="About the result">
+        <span id="note" class="cut"></span>
+        <span id="options"></span>
+        <button type="button" class="todo" data-do="todo" aria-haspopup="dialog"></button>
+        <span id="all-done">Nothing to fix by hand</span>
+    </section>
+    <div class="panel" id="panel" role="dialog" aria-labelledby="panel-title" tabindex="-1" hidden></div>
+</div>
+
+<dialog id="ask" aria-labelledby="ask-title">
+    <h2 id="ask-title"></h2>
+    <p>It has changes that were never copied or downloaded. Opening another article replaces it in this browser.</p>
+    <form method="dialog">
+        <button value="stay" class="btn primary">Keep writing</button>
+        <button value="save" class="btn">Download it and go on</button>
+        <button value="go" class="btn">Go on without it</button>
+    </form>
+</dialog>
+<div class="veil" id="veil" hidden>Drop to open</div>
 <div class="toast" id="toast" role="status"></div>
-<noscript><p class="noscript">crosspostrophe converts articles with JavaScript. Turn it on for this page.</p></noscript>
+<noscript><p class="hint">crosspostrophe converts articles with JavaScript. Turn it on for this page.</p></noscript>
 <script>/*SCRIPT*/</script>
 </body>
 </html>

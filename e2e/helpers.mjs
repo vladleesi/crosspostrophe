@@ -6,7 +6,8 @@ import { createApp } from '../src/server/server.mjs';
 
 export const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 export const fixture = name => fileURLToPath(new URL('fixtures/' + name, import.meta.url));
-export const readFixture = name => readFile(fixture(name), 'utf8');
+export const readFixture = async name => (await readFile(fixture(name), 'utf8')).replaceAll('\r\n', '\n');
+export const file = (name, text, mimeType = 'text/markdown') => ({ name, mimeType, buffer: Buffer.from(text) });
 const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(`http://localhost:${server.address().port}`)));
 const close = server => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); });
 
@@ -44,13 +45,28 @@ export const test = base.extend({
 });
 export { expect };
 
-export const choose = (page, site) => page.locator(`input[name="site"][value="${site}"]`).check({ force: true });
-export const mode = (page, value) => page.locator(`input[name="dev-mode"][value="${value}"]`).check();
-export const markdown = page => page.locator('#markdown').inputValue();
-export const story = page => page.locator('#story').evaluate(element => {
-    const copy = element.cloneNode(true);
-    copy.querySelectorAll('img').forEach(img => img.removeAttribute('loading'));
-    copy.querySelectorAll('[aria-level]').forEach(item => item.removeAttribute('aria-level'));
-    copy.querySelectorAll('.marker').forEach(item => item.removeAttribute('class'));
-    return copy.innerHTML.replace(/(<\/(?:p|h1|h3|h4|pre|ul|ol|blockquote)>)(?=<)/g, '$1\n');
-});
+export const pick = (page, name) => page.locator('.tabs').getByRole('button', { name }).click();
+export const option = (page, name) => page.locator('#options').getByRole('button', { name }).click();
+export const source = page => page.locator('#editor').inputValue();
+/** The text of the result pane, as DEV or a file gets it. */
+export const text = page => page.locator('#text').evaluate(box => [...box.children].map(line => line.textContent).join('\n'));
+/** The HTML that Medium gets, one block per line. */
+export const story = async page => {
+    await page.evaluate(() => {
+        window.copied = null;
+        const write = items => { window.copied = items[0].getType('text/html').then(blob => blob.text()); return Promise.resolve(); };
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write } });
+    });
+    await page.locator('#first').click();
+    const html = await page.evaluate(() => window.copied);
+    await page.evaluate(() => { delete navigator.clipboard; });
+    return html.replace(/(<\/(?:p|h1|h3|h4|pre|ul|ol|blockquote)>|<hr>)(?=<)/g, '$1\n');
+};
+/** Sends what a real paste would carry. Firefox leaves the data out when it is given to the event's constructor. */
+export const paste = (page, data, selector = 'body') => page.locator(selector).evaluate((target, parts) => {
+    const transfer = new DataTransfer();
+    for (const [type, value] of Object.entries(parts)) transfer.setData(type, value);
+    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'clipboardData', { value: transfer });
+    target.dispatchEvent(event);
+}, data);

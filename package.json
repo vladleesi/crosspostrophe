@@ -1,7 +1,7 @@
 {
   "name": "crosspostrophe",
-  "version": "0.1.0",
-  "description": "Turn an HTML or Markdown article into a Medium story and a DEV post, in your browser.",
+  "version": "0.2.0",
+  "description": "Move an article between Markdown, HTML, Medium and DEV, in your browser.",
   "license": "MIT",
   "author": "Vladislav Kochetov",
   "homepage": "https://github.com/vladleesi/crosspostrophe#readme",
@@ -16,6 +16,7 @@
     "markdown",
     "html",
     "converter",
+    "editor",
     "blog",
     "self-hosted",
     "offline"
