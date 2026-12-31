@@ -26,6 +26,8 @@ test('opens an article, shows both sides and takes it out with a thumb', async (
 
 test('shows the to-do list and closes it with a tap beside it', async ({ page, app }) => {
     await page.goto(app);
+    // Wide letters, as on Linux, make the lower bar taller.
+    await page.evaluate(() => document.documentElement.style.setProperty('--sans', 'Verdana, system-ui'));
     await page.setInputFiles('#file', fixture('hard.md'));
     await page.locator('.todo:visible').tap();
     const panel = page.locator('#panel');
