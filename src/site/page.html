@@ -13,19 +13,22 @@
 <style>%STYLE%</style>
 </head>
 <body>
+<svg hidden>%ICONS%</svg>
 <header>
 <a class="home" href="/"><img src="/icon.svg" width="20" height="20" alt="">crosspostrophe</a>
-<a class="btn" href="/">Open the converter</a>
+<button type="button" class="mark-button theme" hidden><svg aria-hidden="true"><use/></svg></button>
+<a class="mark-button" href="https://github.com/vladleesi/crosspostrophe" aria-label="Source on GitHub" title="Source on GitHub"><svg aria-hidden="true"><use href="#i-github"/></svg></a>
 </header>
 <main>
 <article>
 %BODY%
 </article>
 <nav aria-labelledby="more">
-<h2 id="more">More guides</h2>
+<h2 id="more">guides</h2>
 <ul>%GUIDES%</ul>
 </nav>
 </main>
 <footer>Free and open source. <a href="https://github.com/vladleesi/crosspostrophe">Source on GitHub</a></footer>
+<script>%SCRIPT%</script>
 </body>
 </html>

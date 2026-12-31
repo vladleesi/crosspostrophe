@@ -53,11 +53,11 @@ codex mcp add crosspostrophe -- npx -y crosspostrophe mcp
 
 Then ask for what you need:
 
-> Turn post.md into a DEV post and tell me what is left to do by hand.
+> Use crosspostrophe to turn post.md into a DEV post, and tell me what is left to do by hand.
 
-> Get post.md ready for Medium.
+> Get post.md ready for Medium with crosspostrophe.
 
-> Save https://example.com/article as Markdown in this folder.
+> Save https://example.com/article as Markdown in this folder with crosspostrophe.
 
 <details>
 <summary>Other assistants, and what the tool can do</summary>

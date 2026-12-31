@@ -1,6 +1,6 @@
 ---
 title: Prepare Medium and DEV posts from Claude Code or Codex
-name: Use it from an AI assistant
+name: AI assistants
 description: An MCP server that lets Claude Code, Codex and other assistants convert articles between Markdown, HTML, Medium and DEV on your own computer. It never publishes.
 checked: 2026-12-31
 ---
@@ -30,9 +30,11 @@ Other assistants take the same command in their settings:
 
 ## Ask for what you need
 
-- "Get post.md ready for Medium."
-- "Turn https://example.com/article into a DEV post."
-- "Save this page as Markdown in my posts folder."
+- "Use crosspostrophe to get post.md ready for Medium."
+- "Turn https://example.com/article into a DEV post with crosspostrophe."
+- "Save this page as Markdown in my posts folder with crosspostrophe."
+
+Say its name. Without it, some assistants rewrite the article themselves.
 
 ## Medium needs one click from you
 

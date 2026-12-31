@@ -8,6 +8,8 @@ checked: 2026-12-31
 Medium's editor takes rich text. Paste Markdown into it and the asterisks and backticks stay in your story as they are. So
 the file has to become rich text first, in a form that Medium keeps.
 
+![A Markdown file opens beside its Medium version. A sentence typed on the left appears on the right, and Copy for Medium copies the story.](clip "Open the file, change what you like, copy the story.")
+
 ## Paste a Markdown file into Medium
 
 1. Open [crosspostrophe](/) and drop your `.md` file, together with its images. Pasted text and a link to a file on GitHub,
@@ -39,6 +41,8 @@ The full list with test results is in [what Medium keeps when you paste](/medium
 
 Medium fetches JPEG, PNG and GIF images by their address, so those arrive with the text. WebP, SVG and AVIF images and files
 that are not online yet become a marker. A button beside the marker copies the image as PNG. Paste it over the marker.
+
+![A marker with the image's name and the button Copy image](marker "The marker in the converter")
 
 ## The canonical link
 

@@ -13,15 +13,8 @@ it.
 This suits small tables that people read row by row. The first cell leads the line, and the others follow with their column
 names.
 
-| Town | Altitude | Water boils at |
-| --- | --- | --- |
-| Lima | 154 m | 99.5 °C |
-| La Paz | 3,640 m | 88 °C |
-
-As a list on Medium:
-
-- **Lima.** Altitude: 154 m. Water boils at: 99.5 °C.
-- **La Paz.** Altitude: 3,640 m. Water boils at: 88 °C.
+![A table with towns, their altitude and the boiling point, written in Markdown](table-markdown "The table in Markdown")
+![The same table as a list. Each town is a line with its altitude and boiling point](table-medium "The list for Medium")
 
 A list is real text. Readers can select it, screen readers read it well and it fits a phone. [crosspostrophe](/) rewrites
 every table in your article this way when you press **Copy for Medium**.

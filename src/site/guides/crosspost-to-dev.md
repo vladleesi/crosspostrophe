@@ -16,6 +16,8 @@ images stay broken, and without a canonical link search engines may take DEV's c
 4. Save the draft and look at the preview.
 5. To publish, change `published: false` to `true` at the top.
 
+![A DEV post with its front matter, text and table, ready to copy](post-dev "The post as DEV gets it")
+
 ## The front matter
 
 DEV reads the lines between the two `---` marks. In our test that worked in both of its editors.
