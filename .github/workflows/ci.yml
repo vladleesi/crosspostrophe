@@ -22,8 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu, windows]
-        # The oldest Node the page's server runs on, the oldest one for the MCP server, and the current one.
-        node: ['20.12', '22.22.2', '24']
+        # The oldest Node the page's server runs on, the oldest one for the MCP server, and the two current long-term versions.
+        node: ['20.12', '22.22.2', '24', '26']
         include:
           - os: macos
             node: '24'
