@@ -1,7 +1,8 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 // BROWSER_CHANNEL=chrome uses an installed Chrome instead of Playwright's own Chromium.
 const channel = process.env.BROWSER_CHANNEL;
+const PHONE = /phone\.spec/;
 
 export default defineConfig({
     testDir: 'e2e',
@@ -13,8 +14,9 @@ export default defineConfig({
     reporter: 'list',
     use: { viewport: { width: 1280, height: 800 }, trace: 'retain-on-failure' },
     projects: [
-        { name: 'chromium', use: { browserName: 'chromium', ...(channel ? { channel } : {}) } },
-        { name: 'firefox', use: { browserName: 'firefox' } },
-        { name: 'webkit', use: { browserName: 'webkit' } },
+        { name: 'chromium', testIgnore: PHONE, use: { browserName: 'chromium', ...(channel ? { channel } : {}) } },
+        { name: 'firefox', testIgnore: PHONE, use: { browserName: 'firefox' } },
+        { name: 'webkit', testIgnore: PHONE, use: { browserName: 'webkit' } },
+        { name: 'iphone', testMatch: PHONE, use: { ...devices['iPhone 17'], browserName: 'webkit' } },
     ],
 });

@@ -100,7 +100,7 @@ async function readMediumStory(url, signal, read) {
     article.canonical = url.origin + url.pathname;
     article.linkBase = article.imageBase = 'https://medium.com/';
     readStory(new DOMParser().parseFromString(html, 'text/html').body, article);
-    return { text: sourceMarkdown(article), files: article.files, from: 'medium', leftOut: ['claps', 'responses', 'author card'] };
+    return { text: sourceMarkdown(article), files: article.files, from: 'medium', leftOut: ['claps', 'responses', 'author card'], notes: article.notes };
 }
 
 async function readPage(url, signal, read) {
@@ -110,7 +110,7 @@ async function readPage(url, signal, read) {
     const isMarkdownName = /\.(?:md|markdown|mdx|txt)$/i.test(new URL(address).pathname);
     if (looksLikeHtml(text) || (/html/i.test(type) && !isMarkdownName)) {
         const article = readHtml(text, { sourceUrl: address });
-        return { text: sourceMarkdown(article), files: article.files, from: article.from || 'page', leftOut: article.leftOut };
+        return { text: sourceMarkdown(article), files: article.files, from: article.from || 'page', leftOut: article.leftOut, notes: article.notes };
     }
     // Images sit next to the raw file, while links to neighboring files should open the page a reader would see.
     return { text, from: 'repository', name: fileNameOf(address), linkBase: raw.href === url.href ? address : url.href, imageBase: address };

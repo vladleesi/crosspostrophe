@@ -5,7 +5,7 @@ import { sourceMarkdown } from './write-markdown.js';
 /** Turns HTML into the Markdown the editor holds. Throws with a message for the reader when it has no article. */
 export function fromHtml(html, isPart = false) {
     const read = readHtml(html, { isPart });
-    return { text: sourceMarkdown(read), files: read.files, about: { from: read.from || (isPart ? 'copy' : 'file'), leftOut: read.leftOut } };
+    return { text: sourceMarkdown(read), files: read.files, about: { from: read.from || (isPart ? 'copy' : 'file'), leftOut: read.leftOut, notes: read.notes } };
 }
 
 /** Reads the text of a Markdown or HTML file. The name decides which of the two it is, or else the text does. */

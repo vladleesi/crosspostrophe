@@ -103,6 +103,13 @@ describe('the MCP server', { skip: isOldNode && 'It needs a newer Node.' }, () =
         assert.match(medium.notes, /"Copy for Medium"/);
     });
 
+    test('says what the converter had to leave out', async () => {
+        const { output, notes } = await server.convert({ text: '<h1>Tea</h1><p>Watch it boil.</p><video src="a.mp4"></video><table><tr><td colspan="2">x</td></tr></table>', to: 'markdown' });
+        assert.match(output, /Watch it boil\./);
+        assert.match(notes, /A <video> element was left out\. Add it by hand\./);
+        assert.match(notes, /A table has merged cells\./);
+    });
+
     test('says what is wrong with a source it cannot use', async context => {
         const folder = await mkdtemp(join(tmpdir(), 'crosspostrophe-'));
         context.after(() => rm(folder, { recursive: true, force: true }));

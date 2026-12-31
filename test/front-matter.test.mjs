@@ -43,3 +43,21 @@ test('field takes the first name that holds text', () => {
     assert.equal(field({ a: '', b: ['first', 'second'], c: 'third' }, 'missing', 'a', 'b', 'c'), 'first');
     assert.equal(field({}, 'a'), '');
 });
+
+test('reads block text line by line, and survives a value that is not quite right', () => {
+    const { data, text } = splitFrontMatter(`---
+title: "bad \\q escape"
+summary: |
+  First line
+  second line
+
+  after a gap
+tags: []
+not a pair
+empty:
+last: 1
+---
+`);
+    assert.deepEqual(data, { title: 'bad \\q escape', summary: 'First line\nsecond line\n\nafter a gap', tags: [], last: '1' });
+    assert.equal(text, '');
+});
