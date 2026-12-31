@@ -88,7 +88,7 @@ function guidePage(guide, guides, shared) {
     const head = [
         `<meta name="description" content="${escape(guide.description)}">`, `<link rel="canonical" href="${guide.url}">`, '<link rel="alternate" type="text/markdown" href="index.md">',
         '<meta property="og:type" content="article">', '<meta property="og:site_name" content="crosspostrophe">', `<meta property="og:title" content="${escape(guide.title)}">`, `<meta property="og:description" content="${escape(guide.description)}">`,
-        `<meta property="og:url" content="${guide.url}">`, `<meta property="og:image" content="${HOME}share.png">`, '<meta name="twitter:card" content="summary_large_image">',
+        `<meta property="og:url" content="${guide.url}">`, ...shared.preview, '<meta name="twitter:card" content="summary_large_image">',
         `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`,
     ];
     return framed(shared, {
@@ -129,7 +129,7 @@ export async function buildSite({ theme, script, transformStyle }) {
     const colors = appCss.slice(appCss.indexOf(':root {'), appCss.indexOf('*, ::before'));
     const iconButtons = appCss.slice(appCss.indexOf('.mark-button {'), appCss.indexOf('.name {'));
     const icons = ['logo', 'github', 'moon', 'sun'].map(name => new RegExp(`<symbol id="i-${name}".*?</symbol>`).exec(appPage)[0]).join('');
-    const shared = { template, theme, script, icons, pictures, style: await transformStyle(colors + css + iconButtons + unscripted(colors + iconButtons)) };
+    const shared = { template, theme, script, icons, pictures, preview: appPage.match(/<meta property="og:image[^>]*>/g), style: await transformStyle(colors + css + iconButtons + unscripted(colors + iconButtons)) };
     const files = {
         '404.html': missingPage(guides, shared), 'llms.txt': llms(guides), [`${INDEXNOW_KEY}.txt`]: INDEXNOW_KEY,
         // Content-Signal says what may be done with a page after it was read: searching it, and using it for an assistant's answer.
