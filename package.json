@@ -1,10 +1,10 @@
 {
   "name": "crosspostrophe",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Move an article between Markdown, HTML, Medium and DEV, in your browser or from an AI assistant.",
   "license": "MIT",
   "author": "Vladislav Kochetov",
-  "homepage": "https://github.com/vladleesi/crosspostrophe#readme",
+  "homepage": "https://crosspostrophe.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vladleesi/crosspostrophe.git"
