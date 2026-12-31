@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, Node ${{ matrix.node }})
+    # macos-latest is an arm64 machine, and GitHub often has none free.
+    runs-on: ${{ matrix.os == 'macos' && 'macos-26-intel' || format('{0}-latest', matrix.os) }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu, windows]
+        node: ['20.12', '24']
+        include:
+          - os: macos
+            node: '24'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+
+  browsers:
+    name: ${{ matrix.browsers }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os == 'macos' && 'macos-26-intel' || format('{0}-latest', matrix.os) }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu
+            browsers: chromium firefox webkit
+          - os: windows
+            browsers: chromium firefox
+          # The closest a test gets to Safari.
+          - os: macos
+            browsers: webkit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      # On Windows the extra packages take minutes, and no test needs them.
+      - run: npx playwright install ${{ matrix.os != 'windows' && '--with-deps' || '' }} ${{ matrix.browsers }}
+      - run: npm run build
+      - name: Run the browser tests
+        shell: bash
+        run: |
+          projects=()
+          for browser in $BROWSERS; do projects+=("--project=$browser"); done
+          npx playwright test "${projects[@]}"
+        env:
+          BROWSERS: ${{ matrix.browsers }}
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t crosspostrophe .
+      - name: The container serves the page, reads a public link and refuses a private one
+        run: |
+          docker run -d --name app -p 8217:8217 crosspostrophe
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:8217/ | grep -q '<title>crosspostrophe'
+          read_link() { curl -s -o /dev/null -w '%{http_code}' -H 'x-crosspostrophe: 1' "http://localhost:8217/read?url=$1"; }
+          test "$(read_link https://raw.githubusercontent.com/markedjs/marked/master/README.md)" = 200
+          test "$(read_link http://localhost:8217/)" = 403
+          test "$(read_link http://169.254.169.254/)" = 403
+          test "$(docker exec app whoami)" = node
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - name: Pack the release files
+        run: |
+          mkdir release
+          npm pack --pack-destination release
+          (cd dist && zip -qr ../release/crosspostrophe-page.zip .)
+      - name: The package installs without dependencies and runs
+        run: |
+          cd "$(mktemp -d)"
+          npm init -y > /dev/null
+          npm install --omit=dev "$GITHUB_WORKSPACE"/release/crosspostrophe-*.tgz
+          test "$(ls node_modules)" = crosspostrophe
+          npx crosspostrophe --port 8300 &
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:8300/ | grep -q '<title>crosspostrophe'
+      # A release attaches these files, so what is published is what was checked.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error

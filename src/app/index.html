@@ -1,0 +1,143 @@
+<!doctype html>
+<!-- crosspostrophe, MIT. Includes marked, MIT, https://github.com/markedjs/marked. Full texts are in licenses.txt. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="%POLICY%">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
+    <title>crosspostrophe · HTML and Markdown to Medium and DEV</title>
+    <meta name="description" content="Turn an HTML or Markdown article into a Medium story and a DEV post, in your browser.">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.webmanifest">
+    <style>/*STYLE*/</style>
+</head>
+<body>
+<header class="bar">
+    <button type="button" class="brand" id="home" aria-label="crosspostrophe, start over">
+        <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="15" class="brand-tile"/><path class="brand-marks" d="M17 15h12.500v12.500c0 9.500-4.200 15.600-12.500 18.500l-2.200-4.600c4.400-1.900 6.800-4.800 7.200-8.900h-5zM36.500 15H49v12.500C49 37 44.800 43.100 36.500 46l-2.200-4.600c4.400-1.900 6.800-4.800 7.200-8.900h-5z"/></svg>
+        <span>crosspostrophe</span>
+    </button>
+    <span class="ready" id="offline" hidden>Ready offline</span>
+</header>
+<main>
+    <section class="start" id="start">
+        <h1>One article, ready for Medium and DEV</h1>
+        <p class="intro">Load a web page or a Markdown file. Tables, code, captions and images are rewritten into what each editor keeps when you paste.</p>
+        <form class="link" id="link-form" novalidate>
+            <label for="link">Link to the article</label>
+            <div class="link-row">
+                <input type="url" id="link" placeholder="https://" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="status">
+                <button type="submit" class="primary" id="convert">Convert</button>
+            </div>
+        </form>
+        <label class="drop">
+            <input type="file" id="file" multiple accept=".html,.htm,.xhtml,.md,.markdown,.mdx,.txt,text/html,text/markdown,text/plain,image/*">
+            <strong>Choose a file</strong>
+            <span>or drop it here, HTML or Markdown. Add its images in the same go if they aren’t online yet.</span>
+        </label>
+        <p class="status" id="status" role="status"></p>
+        <p class="aside">Files are read in this tab and are never uploaded. You can also paste a link or text anywhere on this page, or <button type="button" class="plain" id="example">try an example</button>.</p>
+    </section>
+
+    <section class="result" id="result" aria-labelledby="title" hidden>
+        <div class="heading">
+            <div>
+                <h1 id="title" tabindex="-1"></h1>
+                <p class="soft" id="summary"></p>
+            </div>
+            <button type="button" id="another">Load another</button>
+        </div>
+        <div class="options">
+            <div class="field">
+                <label for="address">Published at</label>
+                <input type="url" id="address" placeholder="https://your-site.com/article" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="address-hint">
+                <p class="hint" id="address-hint"></p>
+            </div>
+            <div class="switches">
+                <label id="cover-option"><input type="checkbox" id="cover"> <span>Include the cover image</span></label>
+                <label id="source-option"><input type="checkbox" id="rename-source"> <span>Name the new site in campaign links <span class="soft">(utm_source)</span></span></label>
+            </div>
+        </div>
+        <fieldset class="sites">
+            <legend>Where are you posting?</legend>
+            <label><input type="radio" name="site" value="medium"><span>Medium</span></label>
+            <label><input type="radio" name="site" value="dev"><span>DEV</span></label>
+        </fieldset>
+        <div class="work">
+            <div class="guide">
+                <ol class="steps" data-site="medium">
+                    <li>
+                        <h2>Copy the story</h2>
+                        <button type="button" class="primary wide" data-copy="medium">Copy for Medium</button>
+                    </li>
+                    <li>
+                        <h2>Paste it into a blank story</h2>
+                        <a class="button" href="https://medium.com/new-story" target="_blank" rel="noopener noreferrer">Open Medium</a>
+                    </li>
+                    <li data-images="medium">
+                        <h2></h2>
+                        <p class="soft">Medium imports JPEG, PNG and GIF by link. For each image below the story has a marker with its number. Copy the image and paste it over the marker.</p>
+                        <div class="images"></div>
+                    </li>
+                    <li data-canonical>
+                        <h2>Set the canonical link</h2>
+                        <p class="soft">It tells search engines where the original is. You find it in the story’s settings, under Advanced settings.</p>
+                        <button type="button" data-copy="canonical">Copy link</button>
+                    </li>
+                </ol>
+                <ol class="steps" data-site="dev" hidden>
+                    <li>
+                        <h2>Copy the post</h2>
+                        <fieldset class="modes">
+                            <legend>Your DEV editor</legend>
+                            <label><input type="radio" name="dev-mode" value="body"> <span>Rich + Markdown <small>copies the text, the fields come next</small></span></label>
+                            <label><input type="radio" name="dev-mode" value="front"> <span>Basic Markdown <small>copies everything with front matter</small></span></label>
+                        </fieldset>
+                        <div class="field">
+                            <label for="tags">Tags</label>
+                            <input type="text" id="tags" placeholder="up to four, separated by commas" autocomplete="off" autocapitalize="none" spellcheck="false">
+                        </div>
+                        <button type="button" class="primary wide" data-copy="dev">Copy for DEV</button>
+                    </li>
+                    <li>
+                        <h2>Paste it into a new post</h2>
+                        <a class="button" href="https://dev.to/new" target="_blank" rel="noopener noreferrer">Open DEV</a>
+                    </li>
+                    <li id="dev-fields">
+                        <h2>Fill in the fields</h2>
+                        <div class="row">
+                            <button type="button" data-copy="title">Copy title</button>
+                            <button type="button" data-copy="tags">Copy tags</button>
+                            <button type="button" data-copy="cover">Copy cover link</button>
+                            <button type="button" data-copy="canonical">Copy canonical link</button>
+                        </div>
+                    </li>
+                    <li data-images="dev">
+                        <h2></h2>
+                        <p class="soft">DEV shows JPEG, PNG, GIF and WebP by link. Save each image below, upload it in DEV’s editor and put its link in place of the marker.</p>
+                        <div class="images"></div>
+                    </li>
+                </ol>
+                <div class="checks" id="checks">
+                    <h2>Worth a look before you publish</h2>
+                    <ul></ul>
+                </div>
+            </div>
+            <div class="preview">
+                <h2 id="preview-title">Preview</h2>
+                <div class="story" id="story" role="region" aria-labelledby="preview-title" tabindex="0"></div>
+                <textarea id="markdown" readonly aria-labelledby="preview-title" spellcheck="false" hidden></textarea>
+            </div>
+        </div>
+    </section>
+</main>
+<div class="veil" id="veil" hidden><strong>Drop to load</strong></div>
+<div class="toast" id="toast" role="status"></div>
+<noscript><p class="noscript">crosspostrophe converts articles with JavaScript. Turn it on for this page.</p></noscript>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

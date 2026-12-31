@@ -1,0 +1,48 @@
+{
+  "name": "crosspostrophe",
+  "version": "0.1.0",
+  "description": "Turn an HTML or Markdown article into a Medium story and a DEV post, in your browser.",
+  "license": "MIT",
+  "author": "Vladislav Kochetov",
+  "homepage": "https://github.com/vladleesi/crosspostrophe#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vladleesi/crosspostrophe.git"
+  },
+  "keywords": [
+    "crosspost",
+    "medium",
+    "dev.to",
+    "markdown",
+    "html",
+    "converter",
+    "blog",
+    "self-hosted",
+    "offline"
+  ],
+  "type": "module",
+  "bin": {
+    "crosspostrophe": "bin/crosspostrophe.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "src/server"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/build.mjs && node bin/crosspostrophe.mjs",
+    "test": "node --test",
+    "test:browser": "node scripts/build.mjs && playwright test",
+    "prepack": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2",
+    "marked": "18.4.5"
+  }
+}

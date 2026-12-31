@@ -1,0 +1,13 @@
+# Security
+
+- Files and pasted text stay in your browser. There are no accounts, no telemetry and no remote scripts.
+- Scripts inside a loaded page never run. Only known tags and plain links reach the preview and the clipboard.
+- A link is read by your browser. If the site refuses, the server the page came from reads it. That server accepts public
+  web addresses only, checks every redirect and resolved address, and limits size, time and the number of links.
+- `--local-links` lifts that rule for the computer the server runs on. Never use it on a public server.
+
+## Report a problem
+
+Please don't open a public issue for a weakness that could be misused. Use
+[Report a vulnerability](https://github.com/vladleesi/crosspostrophe/security/advisories/new) instead, which only the
+maintainer can read. Fixes go into the latest release.
