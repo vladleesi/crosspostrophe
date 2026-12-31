@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.3.1
+
+- crosspostrophe has its own address, [crosspostrophe.com](https://crosspostrophe.com).
+- Copying right after typing takes the last words too. They were missing before.
+- A click counts even when the page finds a missing image at that very moment. Safari lost clicks on every button then,
+  other browsers lost those on "Copy image".
+- On a phone every button is large enough for a fingertip, and the theme and GitHub buttons are back at the right edge.
+- The formatting bar is one stop for the Tab key. The arrow keys move inside it.
+- A video, an image inside a table or merged cells that could not be kept are named in the to-do list again.
+- An empty `HOST` or `PORT` variable means the default. An empty `HOST` opened the page to the whole network before.
+
 ## 0.3.0
 
 - `npx crosspostrophe` starts the page on your computer, with nothing to download or install first.

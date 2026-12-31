@@ -1,31 +1,47 @@
-# crosspostrophe
+<h1><img src="https://raw.githubusercontent.com/vladleesi/crosspostrophe/main/src/app/icon.svg" width="34" height="34" alt=""> crosspostrophe</h1>
 
+**Write once. Post it on Medium and DEV without fixing it by hand twice.**
+
+[![npm](https://img.shields.io/npm/v/crosspostrophe)](https://www.npmjs.com/package/crosspostrophe)
 [![CI](https://github.com/vladleesi/crosspostrophe/actions/workflows/ci.yml/badge.svg)](https://github.com/vladleesi/crosspostrophe/actions/workflows/ci.yml)
+[![MIT](https://img.shields.io/npm/l/crosspostrophe)](LICENSE)
 
-Move an article between Markdown, HTML, Medium and DEV, in your browser.
+Paste a blog post into Medium and its tables fall apart, a code block splits at every empty line and captions vanish. DEV
+wants Markdown and trips over `{{ braces }}` in your code. crosspostrophe knows what each editor keeps. It rewrites the
+article to fit and lists the few things that are left for you.
 
-Open an article once. It becomes Markdown you can edit on the left, and the right side shows what Medium, DEV, a Markdown
-file or an HTML page gets. Tables, code, captions and images are rewritten into what each place keeps, and a short list
-names what is left to do by hand.
+**[Open crosspostrophe.com](https://crosspostrophe.com)** · [Run it with npx](#use-it) · [Give it to your AI assistant](#let-an-ai-assistant-do-it)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vladleesi/crosspostrophe/main/docs/page-dark.png">
+  <img src="https://raw.githubusercontent.com/vladleesi/crosspostrophe/main/docs/page-light.png" alt="An article as Markdown on the left. On the right, the same article as Medium gets it: its table became a list, and an image waits with a Copy image button.">
+</picture>
+
+- **Any direction.** Markdown, HTML, a Medium story or a DEV post goes in. Any of the four comes out.
+- **An editor in the middle.** Change the Markdown on the left and watch the result on the right.
+- **Nothing gets lost quietly.** What an editor can't take is named, with a button that helps where one can.
+- **Yours alone.** Files and text stay in your browser. No account, no tracking, and it works offline.
 
 ## Use it
 
-**Right away:** open [vladleesi.dev/crosspostrophe](https://vladleesi.dev/crosspostrophe/).
+### In your browser
 
-**On your computer, with links to any site:** run it with Node 20.12 or newer.
+Open [crosspostrophe.com](https://crosspostrophe.com), drop a file or paste a link, press **Copy for Medium** or
+**Copy for DEV**, and paste.
+
+### On your computer
+
+Many sites don't let another web page read them. Your own copy can read their links too. It needs Node 20.12 or newer.
 
 ```bash
 npx crosspostrophe
 ```
 
-Open <http://localhost:8217>. `http://localhost:8217/#https://example.com/article` opens an article at once.
+Then open <http://localhost:8217>, or go straight to an article with `http://localhost:8217/#https://example.com/article`.
 
-**As a file of your own:** download `crosspostrophe-page.zip` from the
-[latest release](https://github.com/vladleesi/crosspostrophe/releases/latest), unpack it and open `index.html`.
+### Let an AI assistant do it
 
-## Use it from an AI assistant
-
-crosspostrophe is also an MCP server, so an assistant can convert an article for you: "Turn post.md into a DEV post".
+crosspostrophe is an MCP server too. Add it once:
 
 ```bash
 # Claude Code
@@ -35,18 +51,30 @@ claude mcp add crosspostrophe -- npx -y crosspostrophe mcp
 codex mcp add crosspostrophe -- npx -y crosspostrophe mcp
 ```
 
+Then ask for what you need:
+
+> Turn post.md into a DEV post and tell me what is left to do by hand.
+
+> Save https://example.com/article as Markdown in this folder.
+
+<details>
+<summary>Other assistants, and what the tool can do</summary>
+
 Other assistants take the same command in their settings:
 
 ```json
 { "mcpServers": { "crosspostrophe": { "command": "npx", "args": ["-y", "crosspostrophe", "mcp"] } } }
 ```
 
-It has one tool, `convert_article`. It takes a file, a link or text, and returns the article as Markdown, a DEV post,
+There is one tool, `convert_article`. It takes a file, a link or text, and returns the article as Markdown, a DEV post,
 HTML or HTML for Medium, with a list of what is left to do by hand. It never publishes or writes files. It reads only
 Markdown, HTML and text files, and links to public addresses. The options `--no-links` and `--local-links` work here too.
 It needs Node 22.22.2, 24.15, 26 or newer.
 
-Medium takes a story only as copied rich text, so the last step to Medium is the "Copy for Medium" button on the page.
+</details>
+
+Medium takes a story only as copied rich text, so the last step to Medium is always the **Copy for Medium** button on the
+page.
 
 ## What goes in
 
@@ -83,6 +111,8 @@ also completes relative links and images.
 Files and text are read in the tab and never uploaded. The article you work on is saved in this browser only. After the
 first visit the page opens without a network too.
 
+A link is read by your browser itself where the site allows it. Your own copy reads the others for you.
+
 ## Host it
 
 **With links to any site.** Run the server or its container behind your own HTTPS proxy:
@@ -96,7 +126,9 @@ Many sites do not let another page read them, so the server fetches those for th
 addresses only, checks every redirect, limits size and time, and allows 60 links a minute per visitor address. Behind
 a proxy all visitors share that address, so set a limit in the proxy as well. `--no-links` switches this part off.
 
-**As static files.** Upload `dist/` to any host, also into a subfolder. Copying images and offline use need HTTPS.
+**As static files.** Unpack `crosspostrophe-page.zip` from the
+[latest release](https://github.com/vladleesi/crosspostrophe/releases/latest) on any host, also into a subfolder. Copying
+images and offline use need HTTPS. The page also works as a file: open its `index.html` from your disk.
 
 | Option | Meaning |
 | --- | --- |
