@@ -150,6 +150,19 @@ images and offline use need HTTPS. The page also works as a file: open its `inde
 | `--no-links` | Never fetch links for the browser |
 | `--local-links` | Also read links to this computer, such as a local preview of your blog. Not for a public server |
 
+## What you can rely on
+
+From 1.0 on, only a new major version, such as 2.0, may change these in a way that breaks what you built on them:
+
+- the commands `crosspostrophe` and `crosspostrophe mcp`, their options, `PORT` and `HOST`, and the default address
+- links of the form `http://localhost:8217/#https://example.com/article`
+- the name of the tool `convert_article` and its inputs
+
+A new release may stop working with a Node version once Node itself no longer supports it. The changelog says so.
+
+The converted article is not part of this promise. Medium and DEV change what they accept, and crosspostrophe follows. The
+page's look and the wording of messages may change too.
+
 ## Limits
 
 - Pages that draw their text with JavaScript cannot be read from a link.

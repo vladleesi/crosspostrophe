@@ -14,7 +14,10 @@ Usage: crosspostrophe [options]      Open the page on this computer.
   --no-links       Never read links. Files still work.
   --local-links    Also read links to this computer, such as a local preview of your blog.
                    Do not use it on a server that other people can reach.
+  --version        Show the version.
   --help           Show this text.`;
+
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 function fail(message) {
     console.error(message);
@@ -24,9 +27,10 @@ function fail(message) {
 let values;
 let positionals;
 try {
-    ({ values, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: 'string' }, host: { type: 'string' }, 'no-links': { type: 'boolean' }, 'local-links': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } }));
+    ({ values, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: 'string' }, host: { type: 'string' }, 'no-links': { type: 'boolean' }, 'local-links': { type: 'boolean' }, version: { type: 'boolean', short: 'v' }, help: { type: 'boolean', short: 'h' } } }));
 } catch (error) { fail(`${error.message}\n\n${HELP}`); }
 if (values.help) { console.log(HELP); process.exit(0); }
+if (values.version) { console.log(version); process.exit(0); }
 if (positionals.length > 1 || (positionals.length && positionals[0] !== 'mcp')) fail(`Unknown command: ${positionals.join(' ')}.\n\n${HELP}`);
 if (positionals[0] === 'mcp') await startMcp(); else await startPage();
 
@@ -39,7 +43,6 @@ async function startMcp() {
     }
     const server = new URL('../dist-mcp/server.mjs', import.meta.url);
     if (!existsSync(server)) fail('The MCP server is not built yet. Run "npm run build" first.');
-    const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
     const { start } = await import(server);
     start({ version, links: !values['no-links'], localLinks: !!values['local-links'], directory: fileURLToPath(new URL('../dist/', import.meta.url)) });
 }

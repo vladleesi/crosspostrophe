@@ -33,8 +33,9 @@ const browser = (method, path, body) => ask(method, `/session/${session}${path}`
 const evaluate = (script, ...args) => browser('POST', '/execute/sync', { script: `return (${script}).apply(null, arguments)`, args });
 const goTo = url => browser('POST', '/url', { url });
 /** Asks until the answer is true. Safari has no way to be told when a page has changed. */
-async function until(what, script, ...args) {
-    const end = Date.now() + 10_000;
+const until = (what, script, ...args) => within(10_000, what, script, ...args);
+async function within(time, what, script, ...args) {
+    const end = Date.now() + time;
     for (;;) {
         if (await evaluate(script, ...args).catch(() => false)) return;
         if (Date.now() > end) throw new Error(`This never happened: ${what}. The page says: ${await evaluate('() => document.body.innerText.slice(0, 600)')}`);
@@ -42,6 +43,13 @@ async function until(what, script, ...args) {
     }
 }
 const shows = (selector, text) => until(`${selector} shows “${text}”`, '(selector, text) => document.querySelector(selector).textContent.includes(text)', selector, text);
+/** The page says so itself. Asking for `serviceWorker.ready` instead would hang when Safari never finishes the worker. */
+async function readyOffline(time) {
+    try { await within(time, 'it is ready offline', `() => !document.getElementById('offline').hidden`); } catch (error) {
+        const workers = await evaluate(`() => navigator.serviceWorker.getRegistrations().then(all => all.map(one => ['installing', 'waiting', 'active'].filter(name => one[name])).join('; '))`).catch(problem => problem.message);
+        throw new Error(`${error.message}\nThe offline worker is: ${workers || 'missing'}`);
+    }
+}
 /** A real click, which Safari lets use the clipboard. */
 async function click(selector) {
     const { [ELEMENT]: id } = await browser('POST', '/element', { using: 'css selector', value: selector });
@@ -82,6 +90,13 @@ after(async () => {
     for (const server of [app, blog]) { server?.closeAllConnections(); server?.close(); }
 });
 
+test('gets ready for offline use', async () => {
+    await goTo(address);
+    // Safari never finishes a first worker whose page is left while it starts. The other tests leave the page, so this comes
+    // first, with the time a slow Mac needs.
+    await readyOffline(60_000);
+});
+
 test('copies a story that other programs get as rich text', async () => {
     await goTo(address);
     await open('# Tea\n\nIt **boils** at `90 °C`.\n\n```js\nlet a = 1;\n\nrun(a);\n```\n\n| Place | Boils |\n| --- | --- |\n| Sea | 100 |\n');
@@ -119,7 +134,7 @@ test('reads links itself or through the server, and works without it afterwards'
     await goTo('about:blank');
     await goTo(`${address}/#${blogAddress}/theme.html`);
     await shows('#title', 'Tea at altitude');
-    await until('it is ready offline', `() => navigator.serviceWorker.controller || navigator.serviceWorker.ready.then(() => true)`);
+    await readyOffline(10_000);
     app.closeAllConnections();
     await new Promise(resolve => app.close(resolve));
     await goTo('about:blank');
