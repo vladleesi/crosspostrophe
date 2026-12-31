@@ -4,16 +4,19 @@ import { choose, dist, expect, fixture, markdown, PNG, story, test } from './hel
 
 const POST = { name: 'post.md', mimeType: 'text/markdown', buffer: Buffer.from('# Post\n\nText with `code`.\n\n![One](one.webp)') };
 
-test('works offline after the first visit', async ({ page, app, context, browserName }) => {
-    test.skip(browserName === 'webkit', 'Playwright cannot take a WebKit page with a service worker offline.');
-    await page.goto(app);
+test('works after its server is gone', async ({ page, server }) => {
+    await page.goto(server.url);
     await expect(page.locator('#offline')).toBeVisible();
-    await context.setOffline(true);
+    await server.stop();
     await page.reload();
     await page.setInputFiles('#file', fixture('hard.md'));
     await expect(page.locator('#title')).toHaveText('Hard: cases & more');
     await page.locator('#another').click();
     await page.locator('#link').fill('https://example.com/a');
+    await page.locator('#convert').click();
+    await expect(page.locator('#status')).toContainText('could not be read');
+    // What a browser reports without any network.
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false }));
     await page.locator('#convert').click();
     await expect(page.locator('#status')).toContainText('offline');
 });
@@ -72,7 +75,8 @@ test('copies rich text for Medium and Markdown for DEV', async ({ page, app, con
     const html = await clipboard('text/html');
     expect(html).toContain('data-code-block-lang="kotlin"');
     expect(html).toContain('<h4>What a converter usually gets wrong</h4>');
-    expect(await clipboard('text/plain')).toContain('val x = "{{ y }}"\n \nval z = 1');
+    // Windows stores its own line ends in the clipboard.
+    expect((await clipboard('text/plain')).replace(/\r/g, '')).toContain('val x = "{{ y }}"\n \nval z = 1');
     await choose(page, 'dev');
     await page.getByRole('button', { name: 'Copy for DEV' }).click();
     await expect(page.locator('#toast')).toContainText('Post copied');
@@ -114,7 +118,10 @@ test('takes a dropped file and pasted text', async ({ page, app }) => {
     await page.evaluate(() => {
         const data = new DataTransfer();
         data.setData('text/plain', '# Pasted\n\nText.');
-        document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, clipboardData: data }));
+        // Firefox leaves the data out when it is given to the constructor.
+        const paste = new ClipboardEvent('paste', { bubbles: true });
+        Object.defineProperty(paste, 'clipboardData', { value: data });
+        document.body.dispatchEvent(paste);
     });
     await expect(page.locator('#title')).toHaveText('Pasted');
     expect(await story(page)).toBe('<h1>Pasted</h1>\n<p>Text.</p>');

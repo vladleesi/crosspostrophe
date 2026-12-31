@@ -14,11 +14,13 @@ export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAA
 
 /** `app` is the address of a running copy. `blog` is another site: under /open/ it lets other pages read it, elsewhere it does not. */
 export const test = base.extend({
-    app: async ({}, use) => {
+    server: async ({}, use) => {
         const server = await createApp({ directory: dist, localLinks: true });
-        await use(await listen(server) + '/');
+        const url = await listen(server) + '/';
+        await use({ url, stop: () => close(server) });
         await close(server);
     },
+    app: ({ server }, use) => use(server.url),
     blog: async ({}, use) => {
         const server = createServer(async (request, response) => {
             const name = request.url.split('/').pop();

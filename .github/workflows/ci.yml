@@ -85,7 +85,8 @@ jobs:
       - name: The container serves the page, reads a public link and refuses a private one
         run: |
           docker run -d --name app -p 8217:8217 crosspostrophe
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:8217/ | grep -q '<title>crosspostrophe'
+          # Docker opens the port before the server listens, which resets the first connections.
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8217/ | grep -q '<title>crosspostrophe'
           read_link() { curl -s -o /dev/null -w '%{http_code}' -H 'x-crosspostrophe: 1' "http://localhost:8217/read?url=$1"; }
           test "$(read_link https://raw.githubusercontent.com/markedjs/marked/master/README.md)" = 200
           test "$(read_link http://localhost:8217/)" = 403
