@@ -76,7 +76,8 @@ jobs:
           BROWSERS: ${{ matrix.browsers }}
 
   safari:
-    runs-on: macos-26-intel
+    # The same Safari cannot be driven on macos-26-intel and draws nothing on macos-26 (actions/runner-images 15262, 15474).
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
