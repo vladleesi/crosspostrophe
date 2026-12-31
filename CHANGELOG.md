@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.3.0
+
+- `npx crosspostrophe` starts the page on your computer, with nothing to download or install first.
+- An MCP server. AI assistants such as Claude Code and Codex can convert an article from a file, a link or text, and tell
+  you what is left to do by hand. Add it with `npx -y crosspostrophe mcp`.
+
 ## 0.2.0
 
 - An editor. Every article opens as Markdown on the left, and the right side shows the result while you type.

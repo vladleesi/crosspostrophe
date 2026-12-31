@@ -54,7 +54,7 @@ function request(url, local, signal) {
         const client = url.protocol === 'https:' ? https : http;
         client.get(url, {
             signal, agent: false, ...(local ? {} : { lookup: publicLookup }),
-            headers: { 'user-agent': 'crosspostrophe', accept: 'text/html,text/markdown,text/plain,image/*;q=0.8', 'accept-encoding': 'br, gzip, deflate' },
+            headers: { 'user-agent': 'crosspostrophe', accept: 'text/html,text/markdown,text/plain,application/json;q=0.9,image/*;q=0.8', 'accept-encoding': 'br, gzip, deflate' },
         }, resolve).on('error', reject);
     });
 }
@@ -95,7 +95,7 @@ export async function readLink(address, { allowLocal = false } = {}) {
             if (status !== 200) { response.destroy(); throw new LinkError(502, `The site answered with status ${status}.`); }
             const type = (headers['content-type'] || 'text/plain').toLowerCase();
             const isImage = type.startsWith('image/');
-            if (!isImage && !/^(?:text\/|application\/xhtml\+xml)/.test(type)) { response.destroy(); throw new LinkError(415, 'This link is not a page, a text file or an image.'); }
+            if (!isImage && !/^(?:text\/|application\/(?:xhtml\+xml|json))/.test(type)) { response.destroy(); throw new LinkError(415, 'This link is not a page, a text file or an image.'); }
             return { body: await bodyOf(response, isImage ? MAX_IMAGE : MAX_TEXT), type, isImage, url: url.href };
         }
     } catch (error) {

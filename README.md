@@ -12,19 +12,41 @@ names what is left to do by hand.
 
 **Right away:** open [vladleesi.dev/crosspostrophe](https://vladleesi.dev/crosspostrophe/).
 
-**As a file of your own:** download `crosspostrophe-page.zip` from the
-[latest release](https://github.com/vladleesi/crosspostrophe/releases/latest), unpack it and open `index.html`.
-
-**With links to any site:** run the small server. It needs Node 20.12 or newer.
+**On your computer, with links to any site:** run it with Node 20.12 or newer.
 
 ```bash
-git clone https://github.com/vladleesi/crosspostrophe.git
-cd crosspostrophe
-npm ci
-npm start
+npx crosspostrophe
 ```
 
 Open <http://localhost:8217>. `http://localhost:8217/#https://example.com/article` opens an article at once.
+
+**As a file of your own:** download `crosspostrophe-page.zip` from the
+[latest release](https://github.com/vladleesi/crosspostrophe/releases/latest), unpack it and open `index.html`.
+
+## Use it from an AI assistant
+
+crosspostrophe is also an MCP server, so an assistant can convert an article for you: "Turn post.md into a DEV post".
+
+```bash
+# Claude Code
+claude mcp add crosspostrophe -- npx -y crosspostrophe mcp
+
+# Codex
+codex mcp add crosspostrophe -- npx -y crosspostrophe mcp
+```
+
+Other assistants take the same command in their settings:
+
+```json
+{ "mcpServers": { "crosspostrophe": { "command": "npx", "args": ["-y", "crosspostrophe", "mcp"] } } }
+```
+
+It has one tool, `convert_article`. It takes a file, a link or text, and returns the article as Markdown, a DEV post,
+HTML or HTML for Medium, with a list of what is left to do by hand. It never publishes or writes files. It reads only
+Markdown, HTML and text files, and links to public addresses. The options `--no-links` and `--local-links` work here too.
+It needs Node 22.22.2, 24.15, 26 or newer.
+
+Medium takes a story only as copied rich text, so the last step to Medium is the "Copy for Medium" button on the page.
 
 ## What goes in
 
@@ -94,9 +116,14 @@ a proxy all visitors share that address, so set a limit in the proxy as well. `-
 ## Develop
 
 ```bash
+git clone https://github.com/vladleesi/crosspostrophe.git
+cd crosspostrophe
+npm ci
 npm test
 npx playwright install && npm run test:browser
 ```
+
+`npm start` builds the page and runs it.
 
 With only Chrome installed, run `BROWSER_CHANNEL=chrome npx playwright test --project=chromium` after a build.
 

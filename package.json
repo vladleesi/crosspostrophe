@@ -1,7 +1,7 @@
 {
   "name": "crosspostrophe",
-  "version": "0.2.0",
-  "description": "Move an article between Markdown, HTML, Medium and DEV, in your browser.",
+  "version": "0.3.0",
+  "description": "Move an article between Markdown, HTML, Medium and DEV, in your browser or from an AI assistant.",
   "license": "MIT",
   "author": "Vladislav Kochetov",
   "homepage": "https://github.com/vladleesi/crosspostrophe#readme",
@@ -19,7 +19,9 @@
     "editor",
     "blog",
     "self-hosted",
-    "offline"
+    "offline",
+    "mcp",
+    "mcp-server"
   ],
   "type": "module",
   "bin": {
@@ -28,12 +30,13 @@
   "files": [
     "bin",
     "dist",
+    "dist-mcp",
     "src/server"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "node scripts/build.mjs && node bin/crosspostrophe.mjs",
-    "test": "node --test",
+    "test": "node scripts/build.mjs && node --test",
     "test:browser": "node scripts/build.mjs && playwright test",
     "prepack": "node scripts/build.mjs"
   },
@@ -42,8 +45,10 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@modelcontextprotocol/server": "2.6.0",
     "@playwright/test": "1.66.1",
     "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
     "marked": "18.4.5"
   }
 }

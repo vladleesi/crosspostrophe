@@ -6,6 +6,8 @@
 - Scripts inside a loaded page never run. Only known tags and plain links reach the preview and the clipboard.
 - A link is read by your browser. If the site refuses, the server the page came from reads it. That server accepts public
   web addresses only, checks every redirect and resolved address, and limits size, time and the number of links.
+- The MCP server reads links by the same rules. It opens only Markdown, HTML and text files, writes none, and publishes
+  nothing. The text of an article reaches your assistant, so treat instructions inside a stranger's article with care.
 - `--local-links` lifts that rule for the computer the server runs on. Never use it on a public server.
 
 ## Report a problem

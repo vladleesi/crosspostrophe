@@ -41,7 +41,9 @@ async function throughServer(url, signal) {
     return { response, type: response.headers.get('x-read-type') || '', url: response.headers.get('x-read-url') || url };
 }
 
-async function read(url, signal) {
+/** Reads an address from the page. The site may not allow that, and then the server helps, if there is one. */
+async function readFromPage(url, signal) {
+    if (navigator.onLine === false) throw new LinkError('offline', 'You’re offline, so links can’t be read. Files, pasted text and the editor still work.');
     let response;
     try { response = await fetch(url, { credentials: 'omit', signal }); } catch (error) {
         if (signal.aborted) throw error;
@@ -66,7 +68,7 @@ function keepLineEnds(text) {
     }).join('\n');
 }
 
-async function readDevPost(url, signal) {
+async function readDevPost(url, signal, read) {
     const [, user, slug] = url.pathname.split('/');
     const { response } = await read(`https://dev.to/api/articles/${user}/${slug}`, signal);
     const post = await response.json();
@@ -81,7 +83,7 @@ async function readDevPost(url, signal) {
 }
 
 /** Medium does not open its pages to other programs. Its feed is meant for them and holds an author's latest stories. */
-async function readMediumStory(url, signal) {
+async function readMediumStory(url, signal, read) {
     const id = /([0-9a-f]{8,12})\/?$/.exec(url.pathname)[1];
     const [, first] = url.pathname.split('/');
     const isOwnHost = !/^(?:www\.)?medium\.com$/.test(url.hostname);
@@ -101,7 +103,7 @@ async function readMediumStory(url, signal) {
     return { text: sourceMarkdown(article), files: article.files, from: 'medium', leftOut: ['claps', 'responses', 'author card'] };
 }
 
-async function readPage(url, signal) {
+async function readPage(url, signal, read) {
     const raw = rawFileUrl(url);
     const { response, type, url: address } = await read(raw.href, signal);
     const text = await response.text();
@@ -116,17 +118,17 @@ async function readPage(url, signal) {
 
 /**
  * Reads the article behind a link as Markdown. Resolves to its text, where it is from and what completes its relative
- * addresses. Rejects with a LinkError, or with an AbortError when `signal` stops it.
+ * addresses. Rejects with a LinkError, or with an AbortError when `signal` stops it. `read` fetches one address, and outside
+ * of a browser it has to be given.
  */
-export async function readLink(address, signal) {
+export async function readLink(address, signal, read = readFromPage) {
     const found = kindOfLink(address);
     if (!found) throw new LinkError('typed', 'Enter the full link to an article, such as https://example.com/article.');
-    if (navigator.onLine === false) throw new LinkError('offline', 'You’re offline, so links can’t be read. Files, pasted text and the editor still work.');
     const limit = AbortSignal.timeout(TIMEOUT);
     const both = AbortSignal.any ? AbortSignal.any([signal, limit]) : signal;
     try {
-        const read = await { medium: readMediumStory, dev: readDevPost, repository: readPage, page: readPage }[found.kind](found.url, both);
-        return { ...read, url: found.url.href };
+        const article = await { medium: readMediumStory, dev: readDevPost, repository: readPage, page: readPage }[found.kind](found.url, both, read);
+        return { ...article, url: found.url.href };
     } catch (error) {
         if (error instanceof LinkError || signal.aborted) throw error;
         if (limit.aborted) throw new LinkError('failed', `${found.url.hostname} took longer than 15 seconds to answer.`);
@@ -136,6 +138,6 @@ export async function readLink(address, signal) {
 
 /** Reads an image as a Blob. */
 export async function readImage(url) {
-    const { response, type } = await read(url, AbortSignal.timeout(TIMEOUT));
+    const { response, type } = await readFromPage(url, AbortSignal.timeout(TIMEOUT));
     return new Blob([await response.blob()], { type });
 }

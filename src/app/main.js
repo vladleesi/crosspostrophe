@@ -8,14 +8,14 @@ import { htmlLines, markdownLines, showLines } from './highlight.js';
 import { htmlBody, htmlText } from './html.js';
 import { checkImages, fileOf, fits, forgetFiles, isMissing, isUnreachable, pictureUrl, pngOf, setFile } from './images.js';
 import { mediumStory, storyText } from './medium.js';
-import { readHtml } from './read-html.js';
+import { fromHtml, readFileText } from './read-file.js';
 import { kindOfLink, looksLikeHtml, readLink } from './read-link.js';
 import { choices, forgetDraft, loadDraft, remember, saveDraft } from './store.js';
-import { devBody, devPost, devTags, sourceMarkdown } from './write-markdown.js';
+import { countBlocks, counted, imagesByHand, listTodos } from './todos.js';
+import { devBody, devPost, devTags } from './write-markdown.js';
 
 const $ = id => document.getElementById(id);
 const all = (selector, parent = document) => [...parent.querySelectorAll(selector)];
-const counted = (count, one, many = one + 's') => `${count} ${count === 1 ? one : many}`;
 const NEW_ARTICLE = '---\ntitle: \ndescription: \ntags: []\ncanonical_url: \n---\n\n';
 
 function el(tag, props = {}, ...content) {
@@ -50,7 +50,7 @@ let reading = null;
 const options = () => ({ cover: withCover, renameSource: choices.renameSource, wholePage: choices.wholePage });
 const devText = () => choices.frontMatter ? devPost(article, options()) : devBody(article, options());
 const usedImages = () => article.images.filter(entry => !entry.cover || withCover);
-const byHand = site => usedImages().filter(entry => !entry[site] && !(site === 'dev' && entry.cover));
+const byHand = site => imagesByHand(usedImages(), site);
 const fileName = () => slug((draft.about.name || '').replace(/\.[^.]+$/, '')) || slug(article.title) || 'article';
 
 let toastTimer;
@@ -141,20 +141,7 @@ async function openLink(address, { isAgain = false } = {}) {
     }
 }
 
-/** Turns HTML into the Markdown the editor holds. Throws with a message for the reader when it has no article. */
-function fromHtml(html, isPart = false) {
-    const read = readHtml(html, { isPart });
-    return { text: sourceMarkdown(read), files: read.files, about: { from: read.from || (isPart ? 'copy' : 'file'), leftOut: read.leftOut } };
-}
-
 const isArticleFile = file => /\.(?:x?html?|md|markdown|mdx|txt)$/i.test(file.name) || /^text\//.test(file.type);
-
-async function readFile(file) {
-    const text = await file.text();
-    const isHtml = /\.x?html?$/i.test(file.name) || (!/\.(?:md|markdown|mdx)$/i.test(file.name) && looksLikeHtml(text));
-    const read = isHtml ? fromHtml(text) : { text: /\.mdx$/i.test(file.name) ? text.replace(/^(?:\s*(?:import|export)\s.*\n)+/, '') : text, about: { from: 'file', leftOut: [] } };
-    return { ...read, about: { ...read.about, name: file.name } };
-}
 
 async function openFiles(files) {
     const main = files.find(isArticleFile);
@@ -165,7 +152,7 @@ async function openFiles(files) {
         return;
     }
     let read;
-    try { read = await readFile(main); } catch (error) { problem(error.message); return; }
+    try { read = readFileText(await main.text(), main.name); } catch (error) { problem(error.message); return; }
     reading?.abort();
     endReading();
     // Images are matched by name before the article opens, so a wrong file shows up now and not as a gap later.
@@ -313,11 +300,7 @@ function showView(view) {
     closePanel();
 }
 
-function countBlocks(type, blocks = article.blocks) {
-    return blocks.reduce((sum, block) => sum + (block.type === type)
-        + (block.blocks ? countBlocks(type, block.blocks) : 0)
-        + (block.items ? block.items.reduce((inner, item) => inner + countBlocks(type, item.blocks), 0) : 0), 0);
-}
+const has = type => countBlocks(type, article.blocks);
 
 const FROM = { medium: 'Read from Medium', dev: 'Read from DEV', page: 'Read from the page', repository: 'Read the raw file', copy: 'Pasted from a page' };
 const WHERE = { new: 'new article', text: 'pasted text', copy: 'pasted from a page', example: 'example' };
@@ -331,7 +314,7 @@ function render() {
     $('where').textContent = about.url ? about.url.replace(/^https?:\/\/(?:www\.)?/, '') : about.name || WHERE[about.from] || (about.from === 'medium' ? 'pasted from Medium' : '');
     $('again').hidden = !about.url;
     $('from').replaceChildren(...(FROM[about.from] ? [icon('check'), FROM[about.from]] : ['Markdown']));
-    $('counts').replaceChildren($('from'), ...[['paragraph', 'paragraph'], ['table', 'table'], ['code', 'code block'], ['embed', 'embed']].map(([type, name]) => countBlocks(type) && counted(countBlocks(type), name))
+    $('counts').replaceChildren($('from'), ...[['paragraph', 'paragraph'], ['table', 'table'], ['code', 'code block'], ['embed', 'embed']].map(([type, name]) => has(type) && counted(has(type), name))
         .concat(article.images.length && counted(article.images.length, 'image')).concat(about.leftOut?.length && 'left out: ' + about.leftOut.join(', ')).filter(Boolean).map(text => el('span', {}, text)));
     checkImages(article.images, () => { if (article) showOut(); });
     showOut();
@@ -426,8 +409,8 @@ function showMarkdown() {
 
 function showNote() {
     const changes = [
-        out === 'medium' && countBlocks('table') && 'table → list', /^\[\^[^\]]+\]:/m.test(draft.text) && 'footnote → end note',
-        out === 'medium' && countBlocks('embed') && 'embed tag → link', out === 'medium' && countBlocks('code') && 'code → one block',
+        out === 'medium' && has('table') && 'table → list', /^\[\^[^\]]+\]:/m.test(draft.text) && 'footnote → end note',
+        out === 'medium' && has('embed') && 'embed tag → link', out === 'medium' && has('code') && 'code → one block',
     ].filter(Boolean);
     const images = article.images.filter(entry => !isMissing(entry)).length;
     $('note').textContent = out === 'markdown' ? (packsImages() ? `Zip: the .md file and ${counted(images, 'image')}` : 'One .md file')
@@ -491,42 +474,13 @@ function addCanonical() {
     $('editor').setSelectionRange(end, end);
 }
 
-/** What the reader has to do by hand, and what is only worth a look. Each has a title, a text and perhaps an action. */
+/** The list from todos.js, with a button for each entry that this page can help with. */
 function todos() {
-    const tasks = [];
-    const looks = [...new Set(article.notes)].map(note => ({ title: note }));
-    const site = { medium: 'Medium', dev: 'DEV' }[out];
-    if (site) {
-        for (const entry of byHand(out)) {
-            const reason = !entry.src || fileOf(entry) ? 'It isn’t online yet, so there is no link.' : out === 'medium' ? 'Medium imports only JPEG, PNG and GIF by link.' : 'DEV shows only JPEG, PNG, GIF and WebP by link.';
-            tasks.push({ title: out === 'medium' ? `Paste ${entry.label.toLowerCase()} over its marker` : `Upload ${entry.label.toLowerCase()}, put its link over the marker`, text: `${entry.name}. ${reason}`, action: imageAction(entry, out) });
-        }
-        if (out === 'medium' && article.canonical) tasks.push({ title: 'Set the canonical link', text: 'Story settings, Advanced settings.', action: button('Copy link', () => copyField('canonical')) });
-        if (out === 'dev' && !choices.frontMatter) tasks.push({ title: 'Fill in the post’s fields', text: 'Front matter is left out, for DEV’s rich editor.', row: true });
-        if (!article.canonical) looks.push({ title: 'There is no canonical link', text: 'It tells search engines where the original is.', action: button('Add it', addCanonical) });
-        const missing = usedImages().filter(entry => entry[out] && isUnreachable(entry));
-        if (missing.length) looks.push({ title: `${counted(missing.length, 'image')} can’t be reached online`, text: `${missing.map(entry => entry.name).join(', ')}. Publish the article first, or ${missing.length === 1 ? 'it' : 'they'} will be missing.` });
-    } else {
-        const line = lineOf(/^canonical_url:\s*\S/);
-        const own = article.canonical && { medium: 'Medium story', dev: 'DEV post' }[kindOfLink(article.canonical)?.kind];
-        if (own && line) looks.push({ title: `The canonical link points at the ${own}`, text: 'Change it if the original lives on your own site.', action: goTo(line) });
-        const missing = article.images.filter(isMissing);
-        if (missing.length) looks.push({ title: `${counted(missing.length, 'image')} without a file`, text: missing.map(entry => entry.name).join(', '), action: imageAction(missing[0]) });
-    }
-    if (draft.about.from === 'medium') {
-        let isOpen = false;
-        const bare = draft.text.split('\n').findIndex(line => { if (!/^\s*```/.test(line)) return false; isOpen = !isOpen; return isOpen && !/^\s*```+\s*\S/.test(line); }) + 1;
-        if (bare) looks.push({ title: 'A code block has no language', text: 'Medium didn’t say which. Add it after the opening fence.', action: goTo(bare) });
-    }
-    if (article.unresolved.size) looks.push({ title: `${counted(article.unresolved.size, 'relative link')} became plain text`, text: 'A published address completes them.', action: button('Add it', addCanonical) });
-    if (out === 'medium') {
-        if (article.blocks.some(block => block.type === 'list' && block.items.some(item => item.blocks.some(nested => nested.type === 'list')))) looks.push({ title: 'Medium has no nested lists', text: 'Inner items follow their parent on the same level.' });
-        if (article.blocks.some(block => block.type === 'image' && block.caption)) looks.push({ title: 'Captions are italic lines under their images', text: 'Medium drops pasted captions. Move them into the caption field if you like.' });
-        if (countBlocks('embed')) looks.push({ title: 'Embeds are links', text: 'Press Enter after a link in Medium to turn it into an embed.' });
-        const lost = article.blocks.filter(block => block.type === 'liquid' && !block.label && !/^end/.test(block.name));
-        if (lost.length) looks.push({ title: `${counted(lost.length, 'DEV tag')} left out`, text: lost.map(block => block.tag).join(' ') });
-    }
-    return { tasks, looks };
+    const { tasks, looks } = listTodos(article, { out, images: usedImages(), source: draft.text, from: draft.about.from, withFields: choices.frontMatter, hasFile: fileOf, isMissing, isUnreachable });
+    const action = fix => !fix ? undefined : fix.image ? imageAction(fix.image, out === 'medium' || out === 'dev' ? out : undefined)
+        : fix.line ? goTo(fix.line) : fix.add ? button('Add it', addCanonical) : button('Copy link', () => copyField(fix.copy));
+    const withAction = item => ({ ...item, action: action(item.fix) });
+    return { tasks: tasks.map(withAction), looks: looks.map(withAction) };
 }
 
 function copyField(name) {

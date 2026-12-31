@@ -1,6 +1,7 @@
 // Packs src/app into dist/: one page with its style and script inside, an icon, a manifest and the offline worker.
+// Packs src/mcp with its libraries into dist-mcp/, so the package has nothing to install.
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build, transform } from 'esbuild';
@@ -29,7 +30,37 @@ const files = {
 const version = createHash('sha256').update(Object.values(files).join('\n')).digest('hex').slice(0, 12);
 files['sw.js'] = (await read('sw.js')).replace('%VERSION%', version);
 
-await rm(dist, { recursive: true, force: true });
-await mkdir(dist, { recursive: true });
-await Promise.all(Object.entries(files).map(([name, text]) => writeFile(new URL(name, dist), text)));
+async function write(folder, content) {
+    await rm(folder, { recursive: true, force: true });
+    await mkdir(folder, { recursive: true });
+    await Promise.all(Object.entries(content).map(([name, text]) => writeFile(new URL(name, folder), text)));
+}
+await write(dist, files);
 console.log(`Built dist/ (${version}): the page is ${(gzipSync(html, { level: 9 }).length / 1024).toFixed(1)} KB compressed.`);
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const packed = await build({
+    absWorkingDir: root, entryPoints: ['src/mcp/main.js'], bundle: true, minify: true, platform: 'node', target: 'node22', format: 'esm', charset: 'utf8', legalComments: 'none', write: false, metafile: true,
+    // Some of the libraries are CommonJS and load Node's own modules with require.
+    banner: { js: "import { createRequire } from 'node:module';\nconst require = createRequire(import.meta.url);" },
+});
+/** The license of every package that went into the file. One without a license text stops the build. */
+async function licensesOf(inputs) {
+    const packages = new Set(Object.keys(inputs).map(file => /^.*node_modules\/(?:@[^/]+\/)?[^/]+(?=\/)/.exec(file)?.[0]).filter(Boolean));
+    return Promise.all([...packages].sort().map(async path => {
+        const folder = new URL(`../${path}/`, import.meta.url);
+        const { name, version, license: kind } = JSON.parse(await readFile(new URL('package.json', folder), 'utf8'));
+        const own = (await readdir(folder)).filter(file => /^(?:licen[cs]e|copying|notice)/i.test(file)).sort().map(file => new URL(file, folder));
+        // Some packages leave their license in their repository. A copy of it is kept here.
+        const kept = new URL(`licenses/${name.replace('/', '-')}.txt`, import.meta.url);
+        const texts = await Promise.all((own.length ? own : [kept]).map(file => readFile(file, 'utf8'))).catch(() => { throw new Error(`${name} has no license file. Add the one from its repository as ${fileURLToPath(kept)}.`); });
+        return [`${name} ${version} (${kind})`, ...texts.map(text => text.trim())].join('\n\n') + '\n';
+    }));
+}
+await write(new URL('../dist-mcp/', import.meta.url), {
+    'server.mjs': packed.outputFiles[0].text,
+    // jsdom asks where this file is as it loads. It is for synchronous requests of a page's scripts, which never run here.
+    'xhr-sync-worker.js': '',
+    'licenses.txt': [await license('crosspostrophe', '../LICENSE'), ...await licensesOf(packed.metafile.inputs)].join('\n---\n\n'),
+});
+console.log(`Built dist-mcp/: the server is ${(gzipSync(packed.outputFiles[0].contents, { level: 9 }).length / 1024 / 1024).toFixed(1)} MB compressed.`);

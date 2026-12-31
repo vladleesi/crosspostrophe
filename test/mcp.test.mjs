@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { after, before, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const BIN = fileURLToPath(new URL('../bin/crosspostrophe.mjs', import.meta.url));
+const fixture = name => fileURLToPath(new URL('../e2e/fixtures/' + name, import.meta.url));
+const read = async name => (await readFile(fixture(name), 'utf8')).replaceAll('\r\n', '\n');
+const isOldNode = Number(process.versions.node.split('.')[0]) < 22;
+
+/** Starts the server as an assistant would and speaks its protocol line by line. */
+function connect(...flags) {
+    const child = spawn(process.execPath, [BIN, 'mcp', ...flags], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const waiting = new Map();
+    const strays = [];
+    let errors = '';
+    let id = 0;
+    child.stderr.on('data', chunk => { errors += chunk; });
+    const closed = new Promise(resolve => child.on('close', code => {
+        waiting.forEach(({ reject }) => reject(new Error(`The server stopped with code ${code}. ${errors}`)));
+        resolve(code);
+    }));
+    createInterface({ input: child.stdout }).on('line', line => {
+        let message;
+        try { message = JSON.parse(line); } catch { strays.push(line); return; }
+        waiting.get(message.id)?.resolve(message);
+        waiting.delete(message.id);
+    });
+    const send = message => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
+    const request = (method, params) => new Promise((resolve, reject) => { waiting.set(++id, { resolve, reject }); send({ id, method, params }); });
+    return { send, request, strays, errors: () => errors, closed, stop: () => { child.stdin.end(); return closed; } };
+}
+
+const OPENING = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } };
+async function open(...flags) {
+    const server = connect(...flags);
+    const { result } = await server.request('initialize', OPENING);
+    server.send({ method: 'notifications/initialized' });
+    const convert = async input => {
+        const { result: answer, error } = await server.request('tools/call', { name: 'convert_article', arguments: input });
+        if (error) throw new Error(error.message);
+        const texts = answer.content.map(({ text }) => text);
+        return answer.isError ? { error: texts[0] } : { output: texts[0], notes: texts[1] };
+    };
+    return { ...server, info: result, convert };
+}
+
+test('an old Node gets a clear message instead of a crash', { skip: !isOldNode }, async () => {
+    const server = connect();
+    assert.equal(await server.closed, 1);
+    assert.match(server.errors(), /needs Node 22\.22\.2, 24\.15, 26 or newer/);
+});
+
+describe('the MCP server', { skip: isOldNode && 'It needs a newer Node.' }, () => {
+    let server;
+    before(async () => { server = await open(); });
+    after(() => server?.stop());
+
+    test('introduces itself to clients of the older protocol and offers one tool', async () => {
+        const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+        assert.equal(server.info.protocolVersion, '2025-06-18');
+        assert.deepEqual(server.info.serverInfo, { name: 'crosspostrophe', version });
+        const { result } = await server.request('tools/list', {});
+        assert.deepEqual(result.tools.map(({ name }) => name), ['convert_article']);
+        assert.equal(result.tools[0].annotations.readOnlyHint, true);
+        assert.deepEqual(result.tools[0].inputSchema.required, ['to']);
+    });
+
+    test('answers clients of the 2026-07-28 protocol, which has no opening', async () => {
+        const modern = connect();
+        const _meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {}, 'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1' } };
+        const { result: found } = await modern.request('server/discover', { _meta });
+        assert.ok(found.supportedVersions.includes('2026-07-28'));
+        const { result: listed } = await modern.request('tools/list', { _meta });
+        assert.equal(listed.tools.length, 1);
+        const { result } = await modern.request('tools/call', { _meta, name: 'convert_article', arguments: { text: '# Tea\n\nHot.', to: 'html' } });
+        assert.equal(result.content[0].text, '<h1>Tea</h1>\n<p>Hot.</p>\n');
+        assert.equal(await modern.stop(), 0);
+        assert.deepEqual(modern.strays, []);
+    });
+
+    // The browser tests compare with the same files, so the page and this server give the same result.
+    const byLine = html => html.replace(/(<\/(?:p|h1|h3|h4|pre|ul|ol|blockquote)>|<hr>)(?=<)/g, '$1\n');
+    for (const [name, outputs] of [['theme.html', { markdown: 'theme.source.md', medium: 'theme.medium.html', dev: 'theme.dev.md' }], ['hard.md', { markdown: 'hard.md', medium: 'hard.medium.html', dev: 'hard.dev.md', html: 'hard.html' }]]) {
+        for (const [to, expected] of Object.entries(outputs)) test(`turns ${name} into ${to} exactly as the page does`, async () => {
+            const { output } = await server.convert({ file: fixture(name), to });
+            assert.equal((to === 'medium' ? byLine(output) : output).trimEnd(), (await read(expected)).trimEnd());
+        });
+    }
+
+    test('reads a file of a Medium export, and lists what is left to do', async () => {
+        const { output, notes } = await server.convert({ file: fixture('medium-export.html'), to: 'markdown' });
+        assert.match(output, /^---\ntitle: Tea & altitude\nsubtitle: Why water boils early\n/);
+        assert.match(notes, /^Title: Tea & altitude\nWorth a look:\n- The canonical link points at the Medium story/);
+        const medium = await server.convert({ text: '# Tea\n\n![Leaf](leaf.svg)\n\nSee [more](./more).', to: 'medium' });
+        assert.match(medium.notes, /Left to do by hand:\n- Paste image 1 over its marker\. leaf\.svg\. It isn’t online yet/);
+        assert.match(medium.notes, /1 relative link became plain text/);
+        assert.match(medium.notes, /"Copy for Medium"/);
+    });
+
+    test('says what is wrong with a source it cannot use', async context => {
+        const folder = await mkdtemp(join(tmpdir(), 'crosspostrophe-'));
+        context.after(() => rm(folder, { recursive: true, force: true }));
+        const secret = join(folder, 'secret.json');
+        await writeFile(secret, '{"key": "value"}');
+        const error = async input => (await server.convert({ to: 'dev', ...input })).error;
+        assert.match(await error({}), /exactly one of file, link and text/);
+        assert.match(await error({ text: 'a', link: 'https://example.com' }), /exactly one/);
+        assert.match(await error({ file: join(folder, 'none.md') }), /There is no file at/);
+        assert.match(await error({ file: secret }), /Only Markdown, HTML and text files/);
+        assert.match(await error({ file: folder }), /Only Markdown, HTML and text files/);
+        assert.match(await error({ text: '---\ntitle: Tea\n---\n' }), /no article text/);
+        assert.match(await error({ text: '<!doctype html><title>App</title><div id="root"></div>' }), /JavaScript/);
+        assert.match(await error({ link: 'not a link' }), /full link/);
+        // A server started by an assistant may not open the computer's own network either.
+        assert.match(await error({ link: 'http://169.254.169.254/latest' }), /not on the public internet/);
+        assert.match(await error({ link: 'http://localhost/post.md' }), /not on the public internet/);
+        if (process.platform !== 'win32') {
+            await symlink(secret, join(folder, 'post.md'));
+            assert.match(await error({ file: join(folder, 'post.md') }), /Only Markdown, HTML and text files/);
+        }
+        const big = join(folder, 'big.md');
+        await writeFile(big, 'a'.repeat(5 * 1024 * 1024 + 1));
+        assert.match(await error({ file: big }), /larger than 5 MB/);
+    });
+
+    test('reads a local preview only when it is allowed to', async context => {
+        const blog = createServer(async (request, response) => response.writeHead(200, { 'content-type': 'text/html' }).end(await read('theme.html')));
+        await new Promise(resolve => blog.listen(0, '127.0.0.1', resolve));
+        const local = await open('--local-links');
+        const closed = await open('--no-links');
+        context.after(async () => { blog.close(); await Promise.all([local.stop(), closed.stop()]); });
+        const link = `http://localhost:${blog.address().port}/theme.html`;
+        const { output } = await local.convert({ link, to: 'markdown' });
+        assert.match(output, /^---\ntitle: Tea at altitude\n/);
+        assert.match((await closed.convert({ link, to: 'markdown' })).error, /--no-links/);
+    });
+
+    test('writes nothing but the protocol to its output and stops with its client', async () => {
+        const own = await open();
+        await own.convert({ file: fixture('hard.md'), to: 'medium' });
+        assert.equal(await own.stop(), 0);
+        assert.deepEqual(own.strays, []);
+        assert.equal(own.errors(), '');
+    });
+});
