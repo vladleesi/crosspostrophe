@@ -1,14 +1,15 @@
 <h1><img src="https://raw.githubusercontent.com/vladleesi/crosspostrophe/main/src/app/icon.svg" width="34" height="34" alt=""> crosspostrophe</h1>
 
-**Write once. Post it on Medium and DEV without fixing it by hand twice.**
+**Edit an article once. Post it on Medium and DEV without fixing it by hand twice.**
 
 [![npm](https://img.shields.io/npm/v/crosspostrophe)](https://www.npmjs.com/package/crosspostrophe)
 [![CI](https://github.com/vladleesi/crosspostrophe/actions/workflows/ci.yml/badge.svg)](https://github.com/vladleesi/crosspostrophe/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/npm/l/crosspostrophe)](LICENSE)
 
 Paste a blog post into Medium and its tables fall apart, a code block splits at every empty line and captions vanish. DEV
-wants Markdown and trips over `{{ braces }}` in your code. crosspostrophe knows what each editor keeps. It rewrites the
-article to fit and lists the few things that are left for you.
+wants Markdown and trips over `{{ braces }}` in your code. crosspostrophe is a Markdown editor that knows what each of them
+keeps. Open an article or write one, and watch the result while you type. It rewrites the article to fit and lists the few
+things that are left for you.
 
 **[Open crosspostrophe.com](https://crosspostrophe.com)** · [Run it with npx](#use-it) · [Give it to your AI assistant](#let-an-ai-assistant-do-it)
 
@@ -18,7 +19,7 @@ article to fit and lists the few things that are left for you.
 </picture>
 
 - **Any direction.** Markdown, HTML, a Medium story or a DEV post goes in. Any of the four comes out.
-- **An editor in the middle.** Change the Markdown on the left and watch the result on the right.
+- **A live editor in the middle.** Change the Markdown on the left and watch the result on the right.
 - **Nothing gets lost quietly.** What an editor can't take is named, with a button that helps where one can.
 - **Yours alone.** Files and text stay in your browser. No account, no tracking, and it works offline.
 

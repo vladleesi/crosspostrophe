@@ -1,7 +1,7 @@
 {
     "name": "crosspostrophe",
     "short_name": "crosspostrophe",
-    "description": "Move an article between Markdown, HTML, Medium and DEV.",
+    "description": "Edit an article and move it between Markdown, HTML, Medium and DEV.",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",
