@@ -10,9 +10,11 @@ is left to do by hand.
 
 ## Use it
 
-**Without installing anything:** download `crosspostrophe-page.zip` from the
-[latest release](https://github.com/vladleesi/crosspostrophe/releases/latest), unpack it and open `index.html`. Files and
-pasted text work, and so do links to sites that allow reading.
+**Right away:** open [vladleesi.dev/crosspostrophe](https://vladleesi.dev/crosspostrophe/). Files and pasted text stay in
+your browser, and links work for sites that allow reading.
+
+**As a file of your own:** download `crosspostrophe-page.zip` from the
+[latest release](https://github.com/vladleesi/crosspostrophe/releases/latest), unpack it and open `index.html`.
 
 **With links to any site:** run the small server. It needs Node 20.12 or newer.
 
