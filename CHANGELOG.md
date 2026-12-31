@@ -8,6 +8,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 - Copying right after typing takes the last words too. They were missing before.
 - A click counts even when the page finds a missing image at that very moment. Safari lost clicks on every button then,
   other browsers lost those on "Copy image".
+- Leaving the page right after opening it no longer keeps Safari from storing it for offline use.
 - On a phone every button is large enough for a fingertip, and the theme and GitHub buttons are back at the right edge.
 - The formatting bar is one stop for the Tab key. The arrow keys move inside it.
 - A video, an image inside a table or merged cells that could not be kept are named in the to-do list again.

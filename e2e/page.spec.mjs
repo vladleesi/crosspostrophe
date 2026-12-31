@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
+import { createApp } from '../src/server/server.mjs';
 import { dist, expect, file, fixture, option, paste, pick, PNG, source, story, test, text } from './helpers.mjs';
 
 const POST = file('post.md', '# Post\n\nText with `code`.\n\n![One](one.webp)');
@@ -22,6 +23,29 @@ test('works after its server is gone', async ({ page, server }) => {
     await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false }));
     await page.locator('#open').click();
     await expect(page.locator('#card')).toContainText('You’re offline');
+});
+
+test('starts its offline worker only when somebody stays', async ({ page }) => {
+    const asked = [];
+    const host = await createApp({ directory: dist });
+    host.on('request', request => asked.push(request.url));
+    await new Promise(resolve => host.listen(0, '127.0.0.1', resolve));
+    const address = `http://localhost:${host.address().port}/`;
+    try {
+        // Safari never finishes a worker whose page is left while it starts, so these visits must not start one.
+        for (let visit = 0; visit < 3; visit++) {
+            await page.goto(address);
+            await page.goto('about:blank');
+        }
+        expect(asked).toContain('/');
+        expect(asked).not.toContain('/sw.js');
+        await page.goto(address);
+        await expect(page.locator('#offline')).toBeVisible();
+        expect(asked).toContain('/sw.js');
+    } finally {
+        host.closeAllConnections();
+        await new Promise(resolve => host.close(resolve));
+    }
 });
 
 test('works as a plain file without any server', async ({ page }) => {
