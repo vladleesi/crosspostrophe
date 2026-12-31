@@ -23,8 +23,8 @@ let blog;
 let address;
 let blogAddress;
 
-async function ask(method, path, body) {
-    const response = await fetch(DRIVER + path, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
+async function ask(method, path, body, timeout = 30_000) {
+    const response = await fetch(DRIVER + path, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
     const { value } = await response.json();
     if (!response.ok) throw new Error(`${value.error}: ${value.message}`);
     return value;
@@ -70,9 +70,11 @@ before(async () => {
     [address, blogAddress] = await Promise.all([listen(app), listen(blog)]);
     driver = spawn('safaridriver', ['-p', '9515'], { stdio: 'inherit' });
     for (let tries = 0; tries < 50 && !await fetch(DRIVER + '/status').catch(() => null); tries++) await new Promise(resolve => setTimeout(resolve, 100));
-    const { sessionId, capabilities } = await ask('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari' } } });
+    // This starts Safari, which takes long on a Mac that never ran it.
+    const start = Date.now();
+    const { sessionId, capabilities } = await ask('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari' } } }, 120_000);
     session = sessionId;
-    console.log(`Safari ${capabilities.browserVersion}`);
+    console.log(`Safari ${capabilities.browserVersion} started in ${Math.round((Date.now() - start) / 1000)} s`);
 });
 after(async () => {
     if (session) await browser('DELETE', '').catch(() => {});
