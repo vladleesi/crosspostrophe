@@ -34,10 +34,12 @@ function joinCaptions(blocks) {
  * was read from a link. Without them the published address in the front matter does. Never fails: an empty text gives an
  * article without blocks.
  */
-export function readArticle(source, { linkBase = null, imageBase = null, name = '' } = {}) {
+export function readArticle(source, { linkBase = null, imageBase = null, name = '', notes = [] } = {}) {
     const { data, text } = splitFrontMatter(source);
     const page = new DOMParser().parseFromString(markdownToHtml(text), 'text/html');
     const article = newArticle('markdown');
+    // What reading the original already found worth a look. Its Markdown no longer shows it.
+    article.notes.push(...notes);
     article.canonical = webUrl(field(data, 'canonical_url', 'canonicalUrl', 'canonicalURL', 'canonical', 'original_url'))?.href || null;
     article.linkBase = linkBase || article.canonical;
     article.imageBase = imageBase || article.canonical;

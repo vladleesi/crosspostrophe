@@ -132,7 +132,7 @@ async function openLink(address, { isAgain = false } = {}) {
         if (reading !== control) return;
         endReading();
         showCard('');
-        await openArticle({ ...read, about: { from: read.from, name: read.name || '', url: read.url, linkBase: read.linkBase || null, imageBase: read.imageBase || null, leftOut: read.leftOut || [] } }, { isAgain });
+        await openArticle({ ...read, about: { from: read.from, name: read.name || '', url: read.url, linkBase: read.linkBase || null, imageBase: read.imageBase || null, leftOut: read.leftOut || [], notes: read.notes || [] } }, { isAgain });
     } catch (error) {
         if (reading !== control) return;
         endReading();
@@ -248,6 +248,7 @@ async function write() { await openArticle({ text: NEW_ARTICLE, about: { from: '
 function startOver() {
     keep();
     draft = article = null;
+    isStale = false;
     closePanel();
     $('work').hidden = true;
     $('start').hidden = false;
@@ -281,14 +282,32 @@ function markTaken() { draft.isChanged = false; keep(); }
 
 const PAGE_TITLE = document.title;
 let renderTimer;
+let isStale = false;
+
+// A click is lost when its button is redrawn between the press and the release. WebKit already loses it when only the
+// button's text is replaced. So whatever the page redraws by itself waits until nothing is pressed.
+let isPressed = false;
+const postponed = new Set();
+const whenReleased = task => { if (isPressed) postponed.add(task); else task(); };
+function release() {
+    if (!isPressed) return;
+    isPressed = false;
+    // The click comes after the release, in the same turn.
+    setTimeout(() => { const tasks = [...postponed]; postponed.clear(); tasks.forEach(whenReleased); });
+}
+addEventListener('pointerdown', () => { isPressed = true; }, true);
+for (const name of ['pointerup', 'pointercancel', 'blur']) addEventListener(name, event => { if (name !== 'blur' || event.target === window) release(); }, true);
+const renderTyped = () => { if (isStale) render(); };
+const showFound = () => { if (article) showOut(); };
 const editor = createEditor({
     field: $('editor'), copy: $('copy'),
     onInput(text) {
         draft.text = text;
         draft.isChanged = true;
+        isStale = true;
         clearTimeout(renderTimer);
         clearTimeout(keepTimer);
-        renderTimer = setTimeout(render, Math.min(400, 60 + text.length / 500));
+        renderTimer = setTimeout(whenReleased, Math.min(400, 60 + text.length / 500), renderTyped);
         keepTimer = setTimeout(keep, 500);
     },
     onMove(line, column) { $('position').textContent = `Ln ${line}, Col ${column}`; },
@@ -307,6 +326,7 @@ const WHERE = { new: 'new article', text: 'pasted text', copy: 'pasted from a pa
 
 function render() {
     clearTimeout(renderTimer);
+    isStale = false;
     article = readArticle(draft.text, draft.about);
     const { about } = draft;
     $('title').textContent = article.title;
@@ -316,7 +336,7 @@ function render() {
     $('from').replaceChildren(...(FROM[about.from] ? [icon('check'), FROM[about.from]] : ['Markdown']));
     $('counts').replaceChildren($('from'), ...[['paragraph', 'paragraph'], ['table', 'table'], ['code', 'code block'], ['embed', 'embed']].map(([type, name]) => has(type) && counted(has(type), name))
         .concat(article.images.length && counted(article.images.length, 'image')).concat(about.leftOut?.length && 'left out: ' + about.leftOut.join(', ')).filter(Boolean).map(text => el('span', {}, text)));
-    checkImages(article.images, () => { if (article) showOut(); });
+    checkImages(article.images, () => whenReleased(showFound));
     showOut();
 }
 
@@ -560,6 +580,9 @@ $('second').addEventListener('click', () => {
 
 // ---- Events ----------------------------------------------------------------------------------------------------------------
 
+// A click acts on what stands in the editor now, also when the result is still a moment behind.
+document.addEventListener('click', renderTyped, true);
+
 const actions = {
     choose: () => $('file').click(), write, todo: () => $('panel').hidden ? openPanel() : closePanel(),
     example: () => openArticle({ text: EXAMPLE, about: { from: 'example', name: 'slow-build.md', leftOut: [] }, files: new Map([['cache-hits.svg', new Blob([EXAMPLE_IMAGE], { type: 'image/svg+xml' })]]) }),
@@ -591,7 +614,21 @@ function insertPicture() {
     input.click();
 }
 // The rail must not take the focus, or the selection it works on would be gone.
-document.querySelector('.rail').addEventListener('mousedown', event => event.preventDefault());
+const rail = document.querySelector('.rail');
+rail.addEventListener('mousedown', event => event.preventDefault());
+// One stop for the Tab key, as in any toolbar. The arrows move inside it, both ways, because it stands on a wide screen and
+// lies on a phone.
+const tools = all('button', rail);
+const stopAt = tool => tools.forEach(item => { item.tabIndex = item === tool ? 0 : -1; });
+stopAt(tools[0]);
+rail.addEventListener('focusin', event => { if (tools.includes(event.target)) stopAt(event.target); });
+rail.addEventListener('keydown', event => {
+    const at = tools.indexOf(event.target);
+    const next = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: tools.length - 1 }[event.key];
+    if (at < 0 || next === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    tools.at(next % tools.length).focus();
+});
 
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 function nameTheme() {

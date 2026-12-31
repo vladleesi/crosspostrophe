@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isPublic, linkFor, rawFileUrl } from '../src/app/links.js';
+import { fileNameOf, isPublic, linkFor, rawFileUrl, webUrl } from '../src/app/links.js';
 
 test('finds the raw file behind a code host’s page', () => {
     for (const [page, raw] of [
@@ -29,4 +29,10 @@ test('completes relative links, renames a campaign source on request and reports
     assert.equal(linkFor('../about', article, 'dev', {}), null);
     assert.equal(linkFor('#part', article, 'dev', {}), null);
     assert.deepEqual([...article.unresolved], ['../about']);
+});
+
+test('names a file by its address, and takes only web addresses', () => {
+    for (const [address, name] of [['https://x.com/a/tea%20pot.png?w=1#x', 'tea pot.png'], ['a/b.png', 'b.png'], ['https://x.com/50%.png', '50%.png'], ['https://x.com/', 'image']]) assert.equal(fileNameOf(address), name);
+    for (const address of ['', null, 'javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,x', 'post/one']) assert.equal(webUrl(address), null, String(address));
+    assert.equal(linkFor('mailto:a@example.com', { linkBase: null, unresolved: new Set() }, 'dev', {}), 'mailto:a@example.com');
 });

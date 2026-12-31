@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { dist, expect, file, fixture, option, paste, pick, PNG, source, story, test, text } from './helpers.mjs';
@@ -27,6 +28,36 @@ test('works as a plain file without any server', async ({ page }) => {
     await page.goto(pathToFileURL(dist + 'index.html').href);
     await page.setInputFiles('#file', fixture('theme.html'));
     await expect(page.locator('#title')).toHaveText('Tea at altitude');
+});
+
+test('works from a plain static host, at the top of a domain and in a folder', async ({ page }) => {
+    const types = { html: 'text/html', js: 'text/javascript', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
+    // What GitHub Pages and similar hosts do: files only, and no /read.
+    const host = createServer(async (request, response) => {
+        const name = new URL(request.url, 'http://localhost').pathname.replace(/^\/tools\/post\//, '/').slice(1) || 'index.html';
+        const data = await readFile(dist + name).catch(() => null);
+        if (data) response.writeHead(200, { 'content-type': types[name.split('.').pop()] }).end(data);
+        else response.writeHead(404, { 'content-type': 'text/html' }).end('<h1>Not here</h1><p>No such page.</p>');
+    });
+    await new Promise(resolve => host.listen(0, '127.0.0.1', resolve));
+    const address = `http://localhost:${host.address().port}/`;
+    try {
+        // The folder comes first: the offline worker of the top address would take the folder's page over too.
+        for (const path of ['tools/post/', '']) {
+            await page.goto(address + path);
+            await expect(page.locator('#offline')).toBeVisible();
+            expect(await page.evaluate(async () => (await (await fetch(document.querySelector('link[rel="manifest"]').href)).json()).name)).toBe('crosspostrophe');
+            // The host answers /read with a page of its own. That is no article.
+            await page.locator('#link').fill('https://closed.example/post');
+            await page.locator('#open').click();
+            await expect(page.locator('#card')).toContainText('didn’t let this page read the article');
+            await page.setInputFiles('#file', POST);
+            await expect(page.locator('#title')).toHaveText('Post');
+        }
+    } finally {
+        host.closeAllConnections();
+        await new Promise(resolve => host.close(resolve));
+    }
 });
 
 test('reading a file sends nothing anywhere', async ({ page, app }) => {
@@ -171,6 +202,126 @@ test('saves the Markdown with its images, and the HTML', async ({ page, app, blo
     expect(html.data.toString()).toContain('<h1>Saved</h1>');
 });
 
+test.describe('a press', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    for (const [name, target, happened] of [
+        ['a button above the result', '#first', page => expect(page.locator('#toast')).toContainText('opied')],
+        ['a tab', '[data-out="dev"]', page => expect(page.locator('[data-out="dev"]')).toHaveAttribute('aria-pressed', 'true')],
+        ['a button inside the result', '#story .marker button', page => expect(page.locator('#toast')).toContainText(/copied|could not be read/)],
+    ]) {
+        test(`on ${name} counts, even when an image fails while it is held`, async ({ page, app }) => {
+            // WebKit asks for the picture twice, once to check it and once to show it.
+            const held = [];
+            const asked = new Promise(resolve => page.route('https://slow.example/late.png', route => { held.push(route); resolve(); }));
+            await page.goto(app);
+            await page.setInputFiles('#file', [file('late.md', '# Late\n\n![Own](own.svg)\n\n![Late](https://slow.example/late.png)\n'), { name: 'own.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>') }]);
+            await asked;
+            const box = await page.locator(target).first().boundingBox();
+            await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+            await page.mouse.down();
+            await page.waitForTimeout(150);
+            await Promise.all(held.map(route => route.abort()));
+            await page.waitForTimeout(250);
+            await page.mouse.up();
+            await happened(page);
+            await pick(page, 'Medium');
+            await expect(page.locator('#story .missing')).toHaveText('late.png, no file yet');
+        });
+    }
+});
+
+test('copies what was typed a moment ago', async ({ page, app }) => {
+    await page.goto(app);
+    await page.setInputFiles('#file', file('a.md', `# Typed\n\n${'A paragraph of text. '.repeat(2000)}\n\nEnd`));
+    const copied = await page.evaluate(() => {
+        let html;
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write: items => { html = items[0].getType('text/html').then(blob => blob.text()); return Promise.resolve(); } } });
+        const field = document.getElementById('editor');
+        field.value += ' of it';
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('first').click();
+        return html;
+    });
+    expect(copied).toContain('<p>End of it</p>');
+});
+
+test('says so when the browser blocks copying, and keeps the changes', async ({ page, app }) => {
+    await page.goto(app);
+    await page.setInputFiles('#file', POST);
+    await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('no')), write: () => Promise.reject(new Error('no')) } });
+        document.execCommand = () => false;
+    });
+    for (const [name, label] of [['Medium', 'Copy for Medium'], ['DEV', 'Copy for DEV'], ['HTML', 'Copy HTML']]) {
+        await pick(page, name);
+        await page.getByRole('button', { name: label }).click();
+        await expect(page.locator('#toast')).toContainText('The browser blocked copying');
+        await page.evaluate(() => { document.getElementById('toast').textContent = ''; });
+    }
+});
+
+test('works when the browser stores nothing', async ({ page, app }) => {
+    await page.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('denied'); } }); });
+    await page.goto(app);
+    await page.setInputFiles('#file', POST);
+    await expect(page.locator('#title')).toHaveText('Post');
+    await expect(page.locator('.status [data-saved]')).toHaveText('Too long to save here');
+    await pick(page, 'DEV');
+    await expect(page.locator('#text')).toContainText('title: "Post"');
+});
+
+test('takes images later: chosen, dropped, inserted, or for a marker', async ({ page, app }) => {
+    const choose = async (action, picture) => { const waiting = page.waitForEvent('filechooser'); await action(); await (await waiting).setFiles(picture); };
+    await page.goto(app);
+    await page.setInputFiles('#file', file('post.md', '# Post\n\n![One](one.webp)\n\n![Two](two.png)\n'));
+    await pick(page, 'Markdown');
+    await expect(page.locator('#story .missing')).toHaveCount(2);
+    await page.setInputFiles('#file', image('one.png'));
+    await expect(page.locator('#story .missing')).toHaveCount(1);
+    await page.setInputFiles('#file', image('stranger.png'));
+    await expect(page.locator('#toast')).toContainText('stranger.png is not used in this article');
+    await pick(page, 'Medium');
+    await choose(() => page.locator('#story').getByRole('button', { name: 'Choose file for image 2' }).click(), image('two.png'));
+    await pick(page, 'Markdown');
+    await expect(page.locator('#story .missing')).toHaveCount(0);
+    await page.locator('#editor').evaluate(field => { field.focus(); field.setSelectionRange(field.value.length, field.value.length); });
+    await choose(() => page.getByRole('toolbar').getByRole('button', { name: 'Image' }).click(), image('my new (photo).png'));
+    expect(await source(page)).toMatch(/!\[my new photo ?\]\(my-new-photo-\.png\)$/);
+    await expect(page.locator('#story img')).toHaveCount(3);
+});
+
+test('hides the drop sign when a file is dragged away', async ({ page, app }) => {
+    await page.goto(app);
+    const drag = types => page.evaluate(names => {
+        const data = new DataTransfer();
+        data.items.add(new File(['x'], 'a.md'));
+        for (const name of names) document.body.dispatchEvent(new DragEvent(name, { bubbles: true, dataTransfer: data }));
+    }, types);
+    await drag(['dragenter', 'dragenter', 'dragleave']);
+    await expect(page.locator('#veil')).toBeVisible();
+    await drag(['dragleave']);
+    await expect(page.locator('#veil')).toBeHidden();
+});
+
+test('saves the old draft before another article takes its place, and can forget one', async ({ page, app }) => {
+    await page.goto(app);
+    await page.getByRole('button', { name: 'write in the editor' }).click();
+    await page.keyboard.type('Old one');
+    await expect(page.locator('#title')).toHaveText('Old one');
+    await page.setInputFiles('#file', POST);
+    const waiting = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download it and go on' }).click();
+    const saved = await waiting;
+    expect(saved.suggestedFilename()).toBe('old-one.md');
+    expect(await readFile(await saved.path(), 'utf8')).toContain('title: Old one');
+    await expect(page.locator('#title')).toHaveText('Post');
+    await page.locator('#home').click();
+    await page.getByRole('button', { name: 'Forget it' }).click();
+    await page.reload();
+    await expect(page.locator('#card')).toBeHidden();
+});
+
 test('follows the system’s theme until the reader chooses one', async ({ page, app }) => {
     const theme = () => page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor, document.querySelector('meta[name="theme-color"]').content]);
     const light = ['light', 'rgb(255, 255, 255)', '#ffffff'];
@@ -295,6 +446,40 @@ test.describe('the editor', () => {
         await select(0, 0);
         await press('Heading');
         expect(await source(page)).toMatch(/^## ```/);
+    });
+
+    test('has a toolbar that is one stop for the Tab key and moves with the arrows', async ({ page, app }) => {
+        await page.goto(app);
+        await page.setInputFiles('#file', file('a.md', 'one two\n'));
+        const toolbar = page.getByRole('toolbar');
+        await expect(toolbar.locator('[tabindex="0"]')).toHaveCount(1);
+        await toolbar.getByRole('button', { name: 'Bold' }).focus();
+        for (const [key, name] of [['ArrowDown', 'Italic'], ['ArrowRight', 'Heading'], ['ArrowUp', 'Italic'], ['Home', 'Bold'], ['ArrowLeft', 'List'], ['ArrowDown', 'Bold'], ['End', 'List']]) {
+            await page.keyboard.press(key);
+            await expect(toolbar.getByRole('button', { name })).toBeFocused();
+        }
+        await expect(toolbar.locator('[tabindex="0"]')).toHaveAttribute('aria-label', 'List');
+        await page.keyboard.press('Enter');
+        expect(await source(page)).toBe('- one two\n');
+    });
+
+    test('has the usual keys, and leaves the browser its others', async ({ page, app }) => {
+        await page.goto(app);
+        await page.setInputFiles('#file', file('a.md', 'one two\n'));
+        const select = (from, to) => page.locator('#editor').evaluate((field, [start, end]) => { field.focus(); field.setSelectionRange(start, end); }, [from, to]);
+        await select(0, 3);
+        await page.keyboard.press('ControlOrMeta+b');
+        expect(await source(page)).toBe('**one** two\n');
+        await page.keyboard.press('ControlOrMeta+b');
+        await page.keyboard.press('ControlOrMeta+i');
+        expect(await source(page)).toBe('*one* two\n');
+        await select(6, 9);
+        await page.keyboard.press('ControlOrMeta+k');
+        await page.keyboard.type('example.com');
+        expect(await source(page)).toBe('*one* [two](example.com)\n');
+        await select(0, 5);
+        await page.getByRole('toolbar').getByRole('button', { name: 'Code' }).click();
+        expect(await source(page)).toBe('`*one*` [two](example.com)\n');
     });
 
     test('lays the text exactly over its colored copy at any width', async ({ page, app }) => {
