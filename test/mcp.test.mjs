@@ -68,6 +68,9 @@ describe('the MCP server', { skip: isOldNode && 'It needs a newer Node.' }, () =
         const { result } = await server.request('tools/list', {});
         assert.deepEqual(result.tools.map(({ name }) => name), ['convert_article']);
         assert.equal(result.tools[0].annotations.readOnlyHint, true);
+        // The README promises this name and these inputs.
+        assert.deepEqual(Object.keys(result.tools[0].inputSchema.properties), ['to', 'file', 'link', 'text']);
+        assert.deepEqual(result.tools[0].inputSchema.properties.to.enum, ['markdown', 'dev', 'medium', 'html']);
         assert.deepEqual(result.tools[0].inputSchema.required, ['to']);
     });
 

@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.4.2
+
+- `crosspostrophe --version` shows the version.
+- The README says what you can rely on from 1.0 on.
+
 ## 0.4.1
 
 - The pages follow the text size set in your browser.
