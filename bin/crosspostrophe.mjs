@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createApp } from '../src/server/server.mjs';
 
-const HELP = `crosspostrophe moves an article between Markdown, HTML, Medium and DEV.
+const HELP = `crosspostrophe edits an article and moves it between Markdown, HTML, Medium and DEV.
 
 Usage: crosspostrophe [options]      Open the page on this computer.
        crosspostrophe mcp [options]  Give the converter to an AI assistant as an MCP server.
