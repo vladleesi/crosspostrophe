@@ -171,3 +171,64 @@ test('a guide shows its pictures in the theme of the page, and no moving ones to
         await expect.poll(() => image.evaluate(item => item.naturalWidth)).toBeGreaterThan(100);
     }
 });
+
+test('a guide loads one clip, that of the theme on screen, and none for those who asked for less motion', async ({ page, site }) => {
+    const loaded = new Set();
+    page.on('request', request => { if (/clip-/.test(request.url())) loaded.add(request.url().split('/').pop()); });
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.goto(site + 'markdown-to-medium/');
+    await expect(page.locator('[data-clip] img.on-dark')).toHaveJSProperty('complete', true);
+    expect([...loaded]).toEqual(['clip-dark.webp']);
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+    await expect(page.locator('video')).toHaveAttribute('src', '/pictures/clip-dark.mp4');
+    expect([...loaded].filter(name => name.includes('light'))).toEqual([]);
+    await page.getByRole('button', { name: 'Switch to the light theme' }).click();
+    await expect(page.locator('video')).toHaveAttribute('src', '/pictures/clip-light.mp4');
+});
+
+test('a theme chosen in one tab shows in the others and stays when they save something', async ({ page, context, site }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(site);
+    const other = await context.newPage();
+    await other.emulateMedia({ colorScheme: 'light' });
+    await other.goto(site + 'medium-tables/');
+    await other.getByRole('button', { name: 'Switch to the dark theme' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.getByRole('button', { name: 'Switch to the light theme' })).toBeVisible();
+    await page.getByRole('button', { name: 'try an example' }).click();
+    await page.locator('[data-out="dev"]').click();
+    await other.reload();
+    await expect(other.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('without JavaScript a guide follows the theme of the system, its pictures too', async ({ browser, site }) => {
+    for (const [colorScheme, paper] of [['light', 'rgb(255, 255, 255)'], ['dark', 'rgb(23, 26, 30)']]) {
+        const context = await browser.newContext({ javaScriptEnabled: false, colorScheme });
+        const page = await context.newPage();
+        await page.goto(site + 'markdown-to-medium/');
+        await expect(page.locator('body')).toHaveCSS('background-color', paper);
+        await expect(page.locator(`[data-clip] img.on-${colorScheme}`)).toBeVisible();
+        await expect(page.locator('[data-clip] img:visible')).toHaveCount(1);
+        await context.close();
+    }
+});
+
+test('the pages follow the text size set in the browser', async ({ playwright, browserName, site }) => {
+    test.skip(browserName !== 'firefox', 'Only Firefox lets a test set it.');
+    const browser = await playwright.firefox.launch({ firefoxUserPrefs: { 'font.size.variable.x-western': 24, 'font.size.monospace.x-western': 24 } });
+    try {
+        for (const size of [{ width: 390, height: 664 }, { width: 1288, height: 703 }]) {
+            const page = await browser.newPage({ viewport: size });
+            const tooWide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+            await page.goto(site + 'medium-tables/');
+            await expect(page.locator('body')).toHaveCSS('font-size', '22.5px');
+            expect(await tooWide(), `guide at ${size.width}`).toBeLessThanOrEqual(0);
+            await page.goto(site);
+            expect(await tooWide(), `start page at ${size.width}`).toBeLessThanOrEqual(0);
+            await page.getByRole('button', { name: 'try an example' }).click();
+            await expect(page.getByRole('button', { name: 'Copy for Medium' })).toBeInViewport({ ratio: 1 });
+            expect(await tooWide(), `editor at ${size.width}`).toBeLessThanOrEqual(0);
+            await page.close();
+        }
+    } finally { await browser.close(); }
+});

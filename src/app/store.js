@@ -12,7 +12,8 @@ function save(name, value, place = 'localStorage') {
 export const choices = { site: 'medium', renameSource: true, frontMatter: true, saveFrontMatter: true, images: 'png', wholePage: false, theme: null, ...load(CHOICES) };
 if (!['medium', 'dev'].includes(choices.site)) choices.site = 'medium';
 export function remember(change) {
-    Object.assign(choices, change);
+    // Another tab may have changed the theme since this one was opened.
+    Object.assign(choices, { theme: load(CHOICES)?.theme ?? null }, change);
     save(CHOICES, choices);
 }
 

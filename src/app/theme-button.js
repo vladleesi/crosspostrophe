@@ -25,6 +25,7 @@ export function showThemeButtons() {
         });
         button.hidden = false;
     }
-    system.addEventListener('change', name);
+    // The theme also changes with the system and from another tab.
+    new MutationObserver(name).observe(document.documentElement, { attributeFilter: ['data-theme'] });
     name();
 }

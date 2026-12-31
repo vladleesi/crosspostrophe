@@ -9,3 +9,5 @@ const show = () => {
 show();
 system.addEventListener('change', show);
 addEventListener('themechange', show);
+// Another tab of this site chose a theme.
+addEventListener('storage', event => { if (event.key === 'crosspostrophe') show(); });

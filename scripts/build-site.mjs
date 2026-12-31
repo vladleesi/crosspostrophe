@@ -32,9 +32,8 @@ async function readPictures() {
     return new Map(await Promise.all(names.map(async name => [name.replace('.webp', ''), sizeOf(await readFile(new URL(name, folder)))])));
 }
 
-/** `![what it shows](name "caption")` in a guide is a picture from src/site/pictures. The one called clip is a film. */
+/** `![what it shows](name "caption")` in a guide is a picture from src/site/pictures. The one called clip has a film, which guide.js puts in its place. */
 function figure({ href: name, text: alt, title }, pictures) {
-    const both = make => ['light', 'dark'].map(make).join('');
     const size = file => {
         const pixels = pictures.get(file);
         if (!pixels) throw new Error(`There is no picture ${file}.webp. Take it with scripts/pictures.mjs.`);
@@ -42,9 +41,8 @@ function figure({ href: name, text: alt, title }, pictures) {
         return `width="${Math.round(pixels[0] / 2)}" height="${Math.round(pixels[1] / 2)}"`;
     };
     if (!alt) throw new Error(`The picture ${name} needs a text that says what it shows.`);
-    const image = (theme, extra = '') => `<img class="on-${theme}${extra}" src="/pictures/${name}-${theme}.webp" ${size(`${name}-${theme}`)} loading="lazy" decoding="async" alt="${escape(alt)}">`;
-    const film = theme => `<video class="on-${theme}" src="/pictures/clip-${theme}.mp4" poster="/pictures/clip-${theme}.webp" ${size(`clip-${theme}`)} autoplay muted loop playsinline controls aria-label="${escape(alt)}"></video>`;
-    return `<figure>${name === 'clip' ? both(film) + both(theme => image(theme, ' still')) : both(theme => image(theme))}${title ? `<figcaption>${escape(title)}</figcaption>` : ''}</figure>`;
+    const images = ['light', 'dark'].map(theme => `<img class="on-${theme}" src="/pictures/${name}-${theme}.webp" ${size(`${name}-${theme}`)} loading="lazy" decoding="async" alt="${escape(alt)}">`).join('');
+    return `<figure${name === 'clip' ? ' data-clip="clip"' : ''}>${images}${title ? `<figcaption>${escape(title)}</figcaption>` : ''}</figure>`;
 }
 
 export async function readGuides() {
@@ -80,7 +78,7 @@ function guidePage(guide, guides, shared) {
         const shots = token.tokens.filter(part => part.type === 'image');
         if (!shots.length) return Renderer.prototype.paragraph.call(this, token);
         return `<div class="shots${shots.length > 1 || shots[0].href === 'clip' ? ' wide' : ''}">${shots.map(shot => figure(shot, shared.pictures)).join('')}</div>\n`;
-    }, table(token) { return `<div class="table" role="region" aria-label="Table: ${escape(token.header.map(cell => cell.text).join(', '))}" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>`; }, code: ({ text }) => `<pre tabindex="0"><code>${escape(text)}</code></pre>\n` } });
+    }, table(token) { return `<div class="table" role="region" aria-label="Table: ${escape(token.header.map(cell => cell.text).join(', '))}" tabindex="0">${Renderer.prototype.table.call(this, token).replace(/<th\b/g, '<th scope="col"')}</div>`; }, code: ({ text }) => `<pre tabindex="0"><code>${escape(text)}</code></pre>\n` } });
     const data = {
         '@context': 'https://schema.org', '@graph': [
             { '@type': 'TechArticle', headline: guide.title, description: guide.description, url: guide.url, mainEntityOfPage: guide.url, inLanguage: 'en', dateModified: guide.checked, image: HOME + 'share.png', author: AUTHOR },
@@ -123,12 +121,15 @@ ${guides.map(guide => `- [${guide.name}](${guide.url}index.md): ${guide.descript
 - [npm package](https://www.npmjs.com/package/crosspostrophe)
 `;
 
+/** The dark colors once more for a reader without JavaScript, whose page has no theme by name and follows the system. */
+const unscripted = css => `@media (prefers-color-scheme: dark) { ${[...css.matchAll(/:root\[data-theme="dark"\]([^{]*\{[^}]*\})/g)].map(rule => ':root:not([data-theme])' + rule[1]).join('\n')} }`;
+
 export async function buildSite({ theme, script, transformStyle }) {
     const [guides, pictures, template, css, appCss, appPage] = await Promise.all([readGuides(), readPictures(), read('src/site/page.html'), read('src/site/site.css'), read('src/app/app.css'), read('src/app/index.html')]);
     const colors = appCss.slice(appCss.indexOf(':root {'), appCss.indexOf('*, ::before'));
     const iconButtons = appCss.slice(appCss.indexOf('.mark-button {'), appCss.indexOf('.name {'));
     const icons = ['logo', 'github', 'moon', 'sun'].map(name => new RegExp(`<symbol id="i-${name}".*?</symbol>`).exec(appPage)[0]).join('');
-    const shared = { template, theme, script, icons, pictures, style: await transformStyle(colors + css + iconButtons) };
+    const shared = { template, theme, script, icons, pictures, style: await transformStyle(colors + css + iconButtons + unscripted(colors + iconButtons)) };
     const files = {
         '404.html': missingPage(guides, shared), 'llms.txt': llms(guides), [`${INDEXNOW_KEY}.txt`]: INDEXNOW_KEY,
         // Content-Signal says what may be done with a page after it was read: searching it, and using it for an assistant's answer.

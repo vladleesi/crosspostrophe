@@ -1,6 +1,7 @@
 /* The two panes hold the article and its result, nothing else. Every control sits on an edge: document and destination on
    the top bar, formatting on the left rail, status and to-dos on the bottom bar. On a phone the destination and its one
    action move to the bottom edge, within reach of the thumb. */
+/* Text sizes and the widths at which the layout changes follow the text size set in the browser. */
 :root {
     --paper: #f3f4f6; --panel: #fff; --sunk: #e6e9ed; --ink: #24292f; --soft: #555c66; --rule: #d7dbe0; --edge: #858d97; --mark: #c2321b; --ok: #1f7a4a;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -17,7 +18,7 @@
 *, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-block: 56px 48px; }
-body { margin: 0; background: var(--panel); color: var(--ink); font: 14px/1.45 var(--sans); }
+body { margin: 0; background: var(--panel); color: var(--ink); font: 0.875rem/1.45 var(--sans); }
 h1, h2, p, dl, dd { margin: 0; }
 a { color: inherit; text-underline-offset: 0.2em; }
 button, input, textarea { font: inherit; color: inherit; }
@@ -26,20 +27,20 @@ button { cursor: pointer; }
 .away { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; pointer-events: none; }
 .space { flex: 1; }
 .cut { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cap { color: var(--soft); font: 500 11px/1 var(--mono); white-space: nowrap; }
+.cap { color: var(--soft); font: 500 0.6875rem/1 var(--mono); white-space: nowrap; }
 svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .logo { inline-size: 20px; block-size: 20px; stroke: none; }
 
 .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-block-size: var(--control); padding: 0 10px; border: 1px solid var(--rule); border-radius: 6px;
-    background: none; color: var(--ink); font: 600 12.5px/1 var(--sans); text-decoration: none; white-space: nowrap;
+    background: none; color: var(--ink); font: 600 0.78125rem/1 var(--sans); text-decoration: none; white-space: nowrap;
 }
 .btn:hover { background: var(--sunk); }
 .btn:disabled { opacity: 0.6; cursor: progress; }
 .primary, .primary:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .primary:hover { opacity: 0.88; }
 .quiet { border-color: transparent; color: var(--soft); }
-.tab { min-block-size: var(--control); padding: 0 9px; border: 0; border-radius: 6px; background: none; color: var(--soft); font: 600 12.5px/1 var(--sans); white-space: nowrap; }
+.tab { min-block-size: var(--control); padding: 0 9px; border: 0; border-radius: 6px; background: none; color: var(--soft); font: 600 0.78125rem/1 var(--sans); white-space: nowrap; }
 .tab:hover { background: var(--sunk); }
 .tab[aria-pressed="true"] { background: var(--sunk); color: var(--ink); }
 .tab .cap { margin-inline-start: 4px; }
@@ -47,7 +48,7 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 .state:empty { display: none; }
 
 /* Start */
-.start { min-block-size: 100vh; min-block-size: 100dvh; display: flex; flex-direction: column; font-size: 15px; line-height: 1.5; }
+.start { min-block-size: 100vh; min-block-size: 100dvh; display: flex; flex-direction: column; font-size: 0.9375rem; line-height: 1.5; }
 .top { position: sticky; inset-block-start: 0; z-index: 1; background: var(--panel); display: flex; align-items: center; gap: 4px; min-block-size: 40px; padding: 0 10px; border-block-end: 1px solid var(--rule); }
 /* GitHub's mark is unaltered: one solid color, black or white. */
 .mark-button { display: grid; place-items: center; inline-size: var(--icon); block-size: var(--control); padding: 0; border: 0; border-radius: 6px; background: none; color: #000; }
@@ -55,7 +56,7 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 .mark-button:last-child { margin-inline-end: calc((20px - var(--icon)) / 2); }
 :root { --icon: 28px; }
 /* A fingertip gets its 44 pixels, and the sun moves inside them towards its neighbor, or the two would stand far apart. */
-@media (max-width: 860px), (pointer: coarse) { :root { --icon: 36px; } .theme { margin-inline-end: -4px; } }
+@media (max-width: 53.75em), (pointer: coarse) { :root { --icon: 36px; } .theme { margin-inline-end: -4px; } }
 @media (pointer: coarse) { :root { --icon: 44px; } .theme { justify-content: end; padding-inline-end: 4px; } }
 .mark-button:hover { background: var(--sunk); }
 .mark-button svg { inline-size: 20px; block-size: 20px; fill: currentColor; stroke: none; }
@@ -63,47 +64,47 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 /* The sun and the moon are warm, like a lamp. */
 :root .mark-button.theme { color: #b7791f; }
 :root[data-theme="dark"] .mark-button.theme { color: #f5bd55; }
-.name { margin-inline-start: 4px; font: 650 13.5px/1 var(--sans); }
+.name { margin-inline-start: 4px; font: 650 0.84375rem/1 var(--sans); }
 .start main {
     flex: 1; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 48px 96px; inline-size: 100%; max-inline-size: 1180px; margin: 0 auto;
     padding: clamp(32px, 14vh, 128px) clamp(16px, 4vw, 48px) 64px;
 }
 .ask { flex: 999 1 480px; min-inline-size: 0; display: flex; flex-direction: column; gap: 10px; }
-.ask h1 { font: 650 clamp(30px, 2.2vw + 14px, 46px)/1.08 var(--sans); letter-spacing: -0.025em; text-wrap: balance; }
-.intro { max-inline-size: 34em; margin-block: 4px 22px; color: var(--soft); font-size: 17px; text-wrap: pretty; }
+.ask h1 { font: 650 clamp(1.875rem, 2.2vw + 0.875rem, 2.875rem)/1.08 var(--sans); letter-spacing: -0.025em; text-wrap: balance; }
+.intro { max-inline-size: 34em; margin-block: 4px 22px; color: var(--soft); font-size: 1.0625rem; text-wrap: pretty; }
 .ask form, .card, .hint { max-inline-size: 560px; }
 .ask form { display: flex; flex-direction: column; gap: 10px; }
 .link-field { display: flex; align-items: center; gap: 6px; block-size: max(40px, var(--control) + 8px); padding: 0 3px 0 12px; border: 1px solid var(--edge); border-radius: 8px; }
 #open { min-block-size: max(32px, var(--control)); }
 .link-field:focus-within { outline: 2px solid var(--mark); outline-offset: 1px; }
-.link-field input { flex: 1; min-inline-size: 0; block-size: 100%; padding: 0; border: 0; outline: 0; background: none; font: 14px var(--mono); }
+.link-field input { flex: 1; min-inline-size: 0; block-size: 100%; padding: 0; border: 0; outline: 0; background: none; font: 0.875rem var(--mono); }
 .link-field input::placeholder { color: var(--soft); opacity: 1; }
-.about-link { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 13.5px; }
+.about-link { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 0.84375rem; }
 .about-link:empty { display: none; }
 .about-link b { color: var(--ink); }
 .about-link svg, #from svg { color: var(--ok); stroke-width: 2.6; }
-.other-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--soft); font-size: 13.5px; }
+.other-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; color: var(--soft); font-size: 0.84375rem; }
 .other-ways .btn { padding: 0 8px 0 6px; color: var(--ink); }
-.hint { color: var(--soft); font-size: 13.5px; }
-.start aside { flex: 1 1 320px; min-inline-size: 0; max-inline-size: 400px; display: flex; flex-direction: column; padding-block-start: 10px; font-size: 14px; }
+.hint { color: var(--soft); font-size: 0.84375rem; }
+.start aside { flex: 1 1 320px; min-inline-size: 0; max-inline-size: 400px; display: flex; flex-direction: column; padding-block-start: 10px; font-size: 0.875rem; }
 .start dl { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px 12px; align-items: baseline; }
 .start dl + dl { margin-block-start: 20px; padding-block-start: 20px; border-block-start: 1px solid var(--rule); }
 .start dd { color: var(--soft); }
 .start dd b { color: var(--ink); font-weight: 400; }
 .start dd.strong { color: var(--ink); font-weight: 600; }
-.start nav { flex: 1 0 100%; display: flex; gap: 0 20px; padding-block-start: 14px; border-block-start: 1px solid var(--rule); font-size: 13.5px; }
-.start nav h2 { margin: 0; line-height: 28px; }
+.start nav { flex: 1 0 100%; display: flex; gap: 0 20px; padding-block-start: 14px; border-block-start: 1px solid var(--rule); font-size: 0.84375rem; }
+.start nav h2 { margin: 0; line-height: 1.75rem; }
 .start nav div { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .start nav a { display: flex; align-items: center; min-block-size: 28px; color: var(--soft); text-decoration-color: var(--edge); }
 .start nav a:hover { color: var(--ink); }
-@media (pointer: coarse) { .start nav a { min-block-size: 44px; } .start nav h2 { line-height: 44px; } }
+@media (pointer: coarse) { .start nav a { min-block-size: 44px; } .start nav h2 { line-height: 2.75rem; } }
 .accent { color: var(--mark); }
 /* Always on screen, also when the page is longer than the window. A phone has no room to spare, so there it ends the page. */
-@media (min-width: 860.02px) { .bottom { position: sticky; inset-block-end: 0; background: var(--panel); } }
-.bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-block-size: 28px; padding: 4px 10px; border-block-start: 1px solid var(--rule); color: var(--soft); font: 12px/1.3 var(--mono); }
+@media (min-width: 53.76em) { .bottom { position: sticky; inset-block-end: 0; background: var(--panel); } }
+.bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-block-size: 28px; padding: 4px 10px; border-block-start: 1px solid var(--rule); color: var(--soft); font: 0.75rem/1.3 var(--mono); }
 .push { margin-inline-start: auto; }
 
-.card { display: flex; flex-direction: column; gap: 12px; margin-block-start: 6px; padding: 14px; border: 1px solid var(--rule); border-radius: 10px; font-size: 14px; }
+.card { display: flex; flex-direction: column; gap: 12px; margin-block-start: 6px; padding: 14px; border: 1px solid var(--rule); border-radius: 10px; font-size: 0.875rem; }
 .card.wide { max-inline-size: 760px; }
 .card.problem { border-color: var(--mark); }
 .card .soft, .panel .soft { color: var(--soft); }
@@ -141,18 +142,18 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 .out { padding-block: 5px; padding-inline-end: calc(1.5 * var(--icon) + 36px); }
 /* At the right end of the top bar, where the start page and the guides have it. */
 .corner { position: absolute; inset: calc((39px - var(--control)) / 2) 10px auto auto; display: flex; gap: 4px; }
-.status, .notes { border-block-start: 1px solid var(--rule); color: var(--soft); font: 12px/1 var(--mono); white-space: nowrap; }
+.status, .notes { border-block-start: 1px solid var(--rule); color: var(--soft); font: 0.75rem/1 var(--mono); white-space: nowrap; }
 .status { gap: 14px; }
 .notes { gap: 4px; }
 /* What doesn't fit wraps onto a line that is cut off, so a count is shown whole or not at all. */
-#counts { flex: 1 1 0; min-inline-size: 0; block-size: 16px; display: flex; flex-wrap: wrap; column-gap: 14px; overflow: hidden; line-height: 16px; }
+#counts { flex: 1 1 0; min-inline-size: 0; block-size: 1rem; display: flex; flex-wrap: wrap; column-gap: 14px; overflow: hidden; line-height: 1rem; }
 #position, .status [data-saved] { flex: none; }
-#note { flex: 1 1 0; line-height: 16px; }
+#note { flex: 1 1 0; line-height: 1rem; }
 #from { display: inline-flex; align-items: center; gap: 6px; }
 #from svg { inline-size: 12px; block-size: 12px; }
 /* The margins take back the room around the logo, so it stands where it does on the other pages. */
 .home { display: flex; align-items: center; justify-content: center; margin-inline: -4px -2px; padding: 4px; border: 0; background: none; }
-.doc h1 { flex: 0 1 auto; min-inline-size: 5rem; overflow: hidden; text-overflow: ellipsis; font: 650 13.5px/1.3 var(--sans); white-space: nowrap; }
+.doc h1 { flex: 0 1 auto; min-inline-size: 5rem; overflow: hidden; text-overflow: ellipsis; font: 650 0.84375rem/1.3 var(--sans); white-space: nowrap; }
 .doc h1:focus { outline: 0; }
 .where { flex: 0 1 auto; min-inline-size: 0; margin-inline-start: 4px; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .views { display: none; }
@@ -162,7 +163,7 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 #visit svg { inline-size: 11px; block-size: 11px; stroke-width: 2.4; }
 .article { display: flex; min-inline-size: 0; background: var(--paper); }
 .rail { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; inline-size: 36px; padding-block-start: 12px; }
-.rail .btn { inline-size: 28px; padding: 0; font: 600 13px/1 var(--mono); }
+.rail .btn { inline-size: 28px; padding: 0; font: 600 0.8125rem/1 var(--mono); }
 .rail b { font-weight: 800; }
 .scroll { flex: 1; min-inline-size: 0; overflow: auto; }
 .result { overflow: auto; }
@@ -171,13 +172,13 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 /* The field lies exactly over its colored copy, so both must break lines alike: same font, width and wrapping. */
 .paper { display: grid; min-block-size: 100%; }
 .paper > * { grid-area: 1 / 1; }
-.code, #editor { padding-block: 20px; font: 13.5px/1.7 var(--mono); tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; }
-.code > div { position: relative; min-block-size: 1.7em; padding-inline: 48px 24px; }
-.code > div::before { content: attr(data-line); position: absolute; inset-inline-start: 0; inline-size: 30px; color: var(--edge); text-align: end; }
+.code, #editor { padding-block: 20px; font: 0.84375rem/1.7 var(--mono); tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code > div { position: relative; min-block-size: 1.7em; padding-inline: 3rem 1.5rem; }
+.code > div::before { content: attr(data-line); position: absolute; inset-inline-start: 0; inline-size: 1.875rem; color: var(--edge); text-align: end; }
 #copy > .current { background: var(--sunk); }
 /* The copy's lines are positioned for their numbers. So the field is too, or they would lie on top and take its clicks. */
 #editor {
-    position: relative; inline-size: 100%; margin: 0; padding-inline: 48px 24px; border: 0; border-radius: 0; outline: 0; background: none; color: var(--ink); -webkit-text-fill-color: transparent; caret-color: var(--ink);
+    position: relative; inline-size: 100%; margin: 0; padding-inline: 3rem 1.5rem; border: 0; border-radius: 0; outline: 0; background: none; color: var(--ink); -webkit-text-fill-color: transparent; caret-color: var(--ink);
     overflow: hidden; resize: none;
 }
 #editor::placeholder { color: var(--soft); -webkit-text-fill-color: var(--soft); opacity: 1; }
@@ -187,34 +188,34 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 .code .bold { font-weight: 700; }
 .code .mark { color: var(--mark); }
 
-.story { max-inline-size: 620px; margin: 0 auto; padding: 44px 40px 64px; font: 18px/1.6 var(--serif); overflow-wrap: anywhere; }
+.story { max-inline-size: 620px; margin: 0 auto; padding: 44px 40px 64px; font: 1.125rem/1.6 var(--serif); overflow-wrap: anywhere; }
 .story:empty, .code:empty { display: none; }
 #copy:empty { display: block; }
 .story > * { margin: 0; }
 .story > * + * { margin-block-start: 16px; }
-.story h1 { font: 700 32px/1.15 var(--serif); }
-.story h2, .story h3, .story h4 { margin-block-start: 26px; font: 650 22px/1.25 var(--sans); }
-.story h4, .plain h3 { font-size: 18px; }
-.story h1 + h4 { margin-block-start: 8px; color: var(--soft); font: 20px/1.3 var(--sans); }
-.story.plain { font: 17px/1.6 var(--sans); }
-.plain h1 { font: 700 30px/1.15 var(--sans); letter-spacing: -0.02em; }
+.story h1 { font: 700 2rem/1.15 var(--serif); }
+.story h2, .story h3, .story h4 { margin-block-start: 26px; font: 650 1.375rem/1.25 var(--sans); }
+.story h4, .plain h3 { font-size: 1.125rem; }
+.story h1 + h4 { margin-block-start: 8px; color: var(--soft); font: 1.25rem/1.3 var(--sans); }
+.story.plain { font: 1.0625rem/1.6 var(--sans); }
+.plain h1 { font: 700 1.875rem/1.15 var(--sans); letter-spacing: -0.02em; }
 .story ul, .story ol { padding-inline-start: 26px; }
 .story li + li { margin-block-start: 4px; }
 .story img { display: block; max-inline-size: 100%; max-block-size: 480px; margin-inline: auto; border-radius: 6px; background: var(--paper); }
-.story pre { padding: 14px 16px; border-radius: 6px; background: var(--paper); font: 14px/1.6 var(--mono); white-space: pre; overflow-x: auto; }
+.story pre { padding: 14px 16px; border-radius: 6px; background: var(--paper); font: 0.875rem/1.6 var(--mono); white-space: pre; overflow-x: auto; }
 .story code { padding: 2px 5px; border-radius: 4px; background: var(--paper); font: 0.85em var(--mono); }
 .story pre code { padding: 0; font: inherit; }
 .story blockquote { margin-inline: 0; padding-inline-start: 18px; border-inline-start: 3px solid var(--ink); font-style: italic; }
 .plain blockquote { font-style: normal; }
 .story hr { inline-size: 5rem; margin-inline: auto; border: 0; border-block-start: 2px solid var(--rule); }
-.story figcaption { margin-block-start: 8px; color: var(--soft); font-size: 15px; font-style: italic; text-align: center; }
+.story figcaption { margin-block-start: 8px; color: var(--soft); font-size: 0.9375rem; font-style: italic; text-align: center; }
 .story figure { margin-inline: 0; }
-.story table { inline-size: 100%; border-collapse: collapse; font: 15px/1.4 var(--sans); }
+.story table { inline-size: 100%; border-collapse: collapse; font: 0.9375rem/1.4 var(--sans); }
 .story th, .story td { padding: 8px 10px; border-block-end: 1px solid var(--rule); text-align: start; vertical-align: top; }
 .story .right { text-align: end; font-variant-numeric: tabular-nums; }
-.marker, .missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 8px 8px 14px; border: 1.5px dashed var(--mark); border-radius: 8px; font: 14px/1.4 var(--sans); }
+.marker, .missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 8px 8px 14px; border: 1.5px dashed var(--mark); border-radius: 8px; font: 0.875rem/1.4 var(--sans); }
 .marker span { flex: 1 1 200px; }
-.missing { justify-content: center; min-block-size: 110px; border: 0; background: var(--paper); color: var(--soft); font: 12.5px/1.4 var(--mono); }
+.missing { justify-content: center; min-block-size: 110px; border: 0; background: var(--paper); color: var(--soft); font: 0.78125rem/1.4 var(--mono); }
 
 #options { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 4px; min-inline-size: 0; }
 #options button, .notes .todo { min-block-size: 24px; padding: 0 6px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; }
@@ -223,9 +224,9 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 .todo::before { content: ""; display: inline-block; inline-size: 6px; block-size: 6px; margin-inline-end: 6px; border-radius: 50%; background: var(--mark); vertical-align: 1px; }
 .panel {
     position: absolute; inset: auto 8px 36px auto; z-index: 1; inline-size: min(400px, calc(100% - 16px)); max-block-size: calc(100% - 90px); overflow: auto; display: flex; flex-direction: column; gap: 12px;
-    padding: 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 28px rgb(0 0 0 / 0.14); font-size: 13px;
+    padding: 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 28px rgb(0 0 0 / 0.14); font-size: 0.8125rem;
 }
-.panel h2 { font: 650 13px/1.4 var(--sans); }
+.panel h2 { font: 650 0.8125rem/1.4 var(--sans); }
 .panel .item { display: flex; align-items: center; gap: 12px; }
 .panel .item > div:first-child { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
 .panel b { font-weight: 600; }
@@ -234,39 +235,39 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 
 dialog { max-inline-size: 440px; padding: 20px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / 0.4); }
-dialog h2 { font: 650 16px/1.3 var(--sans); }
+dialog h2 { font: 650 1rem/1.3 var(--sans); }
 dialog p { margin-block: 8px 16px; color: var(--soft); }
 dialog form { display: flex; flex-wrap: wrap; gap: 8px; }
-.veil { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; border: 4px dashed var(--mark); background: color-mix(in srgb, var(--panel) 88%, transparent); font: 650 24px var(--sans); pointer-events: none; }
-.toast { position: fixed; inset: auto auto 44px 50%; z-index: 3; translate: -50% 0; inline-size: max-content; max-inline-size: min(92vw, 32rem); padding: 9px 14px; border-radius: 8px; background: var(--ink); color: var(--paper); font: 600 13px/1.4 var(--sans); pointer-events: none; }
+.veil { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; border: 4px dashed var(--mark); background: color-mix(in srgb, var(--panel) 88%, transparent); font: 650 1.5rem var(--sans); pointer-events: none; }
+.toast { position: fixed; inset: auto auto 44px 50%; z-index: 3; translate: -50% 0; inline-size: max-content; max-inline-size: min(92vw, 32rem); padding: 9px 14px; border-radius: 8px; background: var(--ink); color: var(--paper); font: 600 0.8125rem/1.4 var(--sans); pointer-events: none; }
 .toast:empty { opacity: 0; }
 
-@media (min-width: 860.02px) { .narrow-only { display: none !important; } }
-@media (max-width: 1240px) { .doc .where { display: none; } }
+@media (min-width: 53.76em) { .narrow-only { display: none !important; } }
+@media (max-width: 77.5em) { .doc .where { display: none; } }
 /* Tight enough for one line from 1241 pixels on, also with the wider letters of Linux. */
-@media (min-width: 860.02px) and (max-width: 1360px) {
+@media (min-width: 53.76em) and (max-width: 85em) {
     #visit .wide-only { display: none; }
     .out { padding-inline: 6px calc(1.5 * var(--icon) + 32px); }
     .out .tab { padding-inline: 6px; }
     .actions { gap: 4px; }
     .actions .btn { padding-inline: 7px; }
 }
-@media (max-width: 1560px) { #options button, .notes .todo { padding-inline: 4px; } .out .cap { display: none; } .bar { margin: 0; } .out { gap: 2px; } }
+@media (max-width: 97.5em) { #options button, .notes .todo { padding-inline: 4px; } .out .cap { display: none; } .bar { margin: 0; } .out { gap: 2px; } }
 
-@media (max-width: 860px) {
+@media (max-width: 53.75em) {
     :root { --control: 40px; }
     .wide-only { display: none !important; }
     .saved { display: inline-flex; }
-    .btn { padding: 0 12px; font-size: 14px; }
-    .tab { min-block-size: 36px; font-size: 13.5px; }
+    .btn { padding: 0 12px; font-size: 0.875rem; }
+    .tab { min-block-size: 36px; font-size: 0.84375rem; }
     .top { block-size: 44px; padding-inline: 12px; }
     .start main { flex-direction: column; flex-wrap: nowrap; gap: 28px; padding: 40px 20px 24px; }
     .ask, .start aside, .start nav { flex: none; inline-size: 100%; max-inline-size: none; }
-    .ask h1 { font-size: 30px; line-height: 1.1; }
-    .intro { margin-block-end: 18px; font-size: 16px; }
+    .ask h1 { font-size: 1.875rem; line-height: 1.1; }
+    .intro { margin-block-end: 18px; font-size: 1rem; }
     /* The button has 4 pixels around it, beside the border's one. */
     .link-field { block-size: calc(var(--control) + 10px); padding-inline-end: 4px; }
-    .link-field input { font-size: 16px; }
+    .link-field input { font-size: 1rem; }
     .other-ways { flex-direction: column; align-items: flex-start; }
     .bottom { padding-inline: 12px; }
 
@@ -289,19 +290,19 @@ dialog form { display: flex; flex-wrap: wrap; gap: 8px; }
     .article { flex-direction: column-reverse; }
     .rail { flex-direction: row; inline-size: auto; padding: 6px 8px; border-block-start: 1px solid var(--rule); background: var(--panel); }
     .rail .btn { inline-size: 40px; }
-    .saved { margin-inline-start: auto; padding-inline-end: 6px; color: var(--soft); font: 12px/1 var(--mono); align-items: center; }
-    .code, #editor { padding-block: 14px; font-size: 13px; }
-    .story { padding: 24px 20px 40px; font-size: 17px; }
-    .story h1 { font-size: 27px; }
+    .saved { margin-inline-start: auto; padding-inline-end: 6px; color: var(--soft); font: 0.75rem/1 var(--mono); align-items: center; }
+    .code, #editor { padding-block: 14px; font-size: 0.8125rem; }
+    .story { padding: 24px 20px 40px; font-size: 1.0625rem; }
+    .story h1 { font-size: 1.6875rem; }
     .panel { inset-block-end: 112px; }
     .toast { inset-block-end: 112px; }
 }
 /* A phone zooms into a field whose text is smaller than this. */
-@media (max-width: 860px) and (pointer: coarse) { .article .code, #editor { font-size: 16px; } }
+@media (max-width: 53.75em) and (pointer: coarse) { .article .code, #editor { font-size: 1rem; } }
 /* A fingertip needs more room than a mouse pointer. */
 @media (pointer: coarse) { :root { --control: 44px; } .tab { min-block-size: 44px; } .home { min-inline-size: 44px; min-block-size: 44px; margin-inline: -12px -10px; } }
 /* A large icon button reaches far into the margin, so on a tablet the margin is as wide as on a phone. */
-@media (pointer: coarse) and (min-width: 860.02px) { .top { padding-inline: 12px; } .doc { padding-inline-start: 12px; } .corner { inset-block-start: 0; inset-inline-end: 12px; } }
+@media (pointer: coarse) and (min-width: 53.76em) { .top { padding-inline: 12px; } .doc { padding-inline-start: 12px; } .corner { inset-block-start: 0; inset-inline-end: 12px; } }
 @media (forced-colors: active) { #copy > div > * { visibility: hidden; } #editor { -webkit-text-fill-color: currentcolor; } }
 @media (prefers-reduced-motion: no-preference) {
     .toast { transition: opacity 0.15s; }

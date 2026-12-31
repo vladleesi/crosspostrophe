@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.4.1
+
+- The pages follow the text size set in your browser.
+- A theme you choose in one tab shows in your other open tabs too.
+- The guide about Markdown and Medium loads one clip in place of two, and none if you asked your system for less motion.
+- Without JavaScript the guides follow your system's dark theme.
+
 ## 0.4.0
 
 - A click into the text of an article puts the cursor there. Before, only a click below the text did.
