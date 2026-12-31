@@ -1,0 +1,17 @@
+{
+  "ref": "v4.16.0",
+  "commit": "ce2f93332ffbe9db3fdee434acf0029cf4e1017b",
+  "modules": [
+    "agent-workflow",
+    "frontend",
+    "security",
+    "git"
+  ],
+  "layout": "routed",
+  "tasks": [
+    "agent-workflow",
+    "frontend",
+    "security",
+    "git"
+  ]
+}
