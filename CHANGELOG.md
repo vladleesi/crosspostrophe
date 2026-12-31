@@ -4,16 +4,18 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ## 0.4.0
 
+- A click into the text of an article puts the cursor there. Before, only a click below the text did.
 - Ask your AI assistant to get an article ready for Medium, and it gives you a link that opens the article on your computer.
   Press "Copy for Medium", paste, done.
 - Assistants also tell you what was rewritten, such as a table that became a list.
 - The page says to click into Medium's title before you paste. Pasted below it, a story had no title.
 - Medium no longer guesses a language for a code block that has none and colors plain text as code.
 - A line break no longer becomes an empty line on DEV.
+- The theme and GitHub buttons are at the top of every page.
 - The to-do list names struck-through text, which Medium turns into ordinary text.
 - Long articles open about four times faster in Safari, and typing in them is quicker.
 - [Guides](https://crosspostrophe.com/markdown-to-medium/) on crosspostrophe.com, such as what Medium keeps when you paste
-  and how to show a table there.
+  and how to show a table there. They have screenshots, and a short clip shows the way to Medium.
 
 ## 0.3.1
 

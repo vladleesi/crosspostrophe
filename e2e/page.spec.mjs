@@ -403,6 +403,47 @@ test('shows dropped files that fit no image before it opens the article', async 
     await expect(page.locator('#story').getByRole('button', { name: /image 1/ })).toBeVisible();
 });
 
+test('the Open button has the same room above, below and beside it', async ({ page, app }) => {
+    for (const [width, expected] of [[1288, 4], [390, 5]]) {
+        await page.setViewportSize({ width, height: 664 });
+        await page.goto(app);
+        const room = await page.evaluate(() => {
+            const [field, open] = ['.link-field', '#open'].map(name => document.querySelector(name).getBoundingClientRect());
+            return [open.top - field.top, field.bottom - open.bottom, field.right - open.right].map(Math.round);
+        });
+        // One of these pixels is the border.
+        expect(room, `at ${width}`).toEqual([expected, expected, expected]);
+    }
+});
+
+test('a click into pasted text puts the cursor there', async ({ page, app, isMobile }) => {
+    await page.goto(app);
+    const lines = Array.from({ length: 40 }, (_, index) => `Line ${index}`);
+    await paste(page, { 'text/plain': lines.join('\n') });
+    if (isMobile) await page.locator('[data-view="article"]').first().click();
+    const editor = page.locator('#editor');
+    const [area, copy] = [await page.locator('#article-scroll').boundingBox(), page.locator('#copy > div')];
+    for (const index of [0, 3, 9]) {
+        const row = await copy.nth(index).boundingBox();
+        // Right of the words, so the cursor lands at the end of the line.
+        await page.mouse.click(area.x + area.width - 60, row.y + row.height / 2);
+        await expect(editor).toBeFocused();
+        await page.keyboard.type('!');
+        lines[index] += '!';
+        await expect(editor).toHaveValue(lines.join('\n'));
+    }
+});
+
+test('a page pasted into the empty editor leaves the cursor in the editor', async ({ page, app }) => {
+    await page.goto(app);
+    await page.getByRole('button', { name: 'write in the editor' }).click();
+    await paste(page, { 'text/plain': 'Copied\nText', 'text/html': '<h2>Copied</h2><p>Text</p>' }, '#editor');
+    await expect(page.locator('#title')).toHaveText('Copied');
+    await expect(page.locator('#editor')).toBeFocused();
+    await page.keyboard.type('A');
+    await expect(page.locator('#editor')).toHaveValue(/^A/);
+});
+
 test('takes a dropped file, and pasted text of every kind', async ({ page, app, blog }) => {
     await page.goto(app);
     await page.evaluate(() => {

@@ -34,6 +34,8 @@ Then open `http://localhost:8217` and enter the link of the story.
 
 ## What the file looks like
 
+![A Medium story as Markdown, with its title, subtitle and canonical link in the front matter](story-markdown "A story from a Medium export")
+
 The title, subtitle, tags and canonical link become front matter, which Hugo, Jekyll, Astro and similar tools read. Headings,
 lists, quotes, links, images and code become ordinary Markdown.
 

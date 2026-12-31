@@ -18,7 +18,34 @@ const read = name => readFile(new URL(name, root), 'utf8').then(text => text.rep
 const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const hash = text => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
 const spoken = date => new Date(date + 'T00:00:00Z').toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
-const absolute = markdown => markdown.replace(/\]\(\//g, `](${HOME}`);
+const absolute = markdown => markdown.replace(/\]\(\//g, `](${HOME}`)
+    .replace(/!\[([^\]]*)\]\(([\w-]+)(?: "[^"]*")?\)[ \n]?/g, (_, alt, name) => name === 'clip' ? '' : `![${alt}](${HOME}pictures/${name}-light.webp)\n`).replace(/\n{3,}/g, '\n\n');
+
+/** The size of a WebP file as pictures.mjs writes them. */
+export function sizeOf(webp) {
+    if (webp.toString('latin1', 12, 16) !== 'VP8 ') throw new Error('Only plain lossy WebP files are expected here.');
+    return [webp.readUInt16LE(26) & 0x3fff, webp.readUInt16LE(28) & 0x3fff];
+}
+async function readPictures() {
+    const folder = new URL('src/site/pictures/', root);
+    const names = (await readdir(folder)).filter(name => name.endsWith('.webp'));
+    return new Map(await Promise.all(names.map(async name => [name.replace('.webp', ''), sizeOf(await readFile(new URL(name, folder)))])));
+}
+
+/** `![what it shows](name "caption")` in a guide is a picture from src/site/pictures. The one called clip is a film. */
+function figure({ href: name, text: alt, title }, pictures) {
+    const both = make => ['light', 'dark'].map(make).join('');
+    const size = file => {
+        const pixels = pictures.get(file);
+        if (!pixels) throw new Error(`There is no picture ${file}.webp. Take it with scripts/pictures.mjs.`);
+        // Taken at twice their size, for sharp screens.
+        return `width="${Math.round(pixels[0] / 2)}" height="${Math.round(pixels[1] / 2)}"`;
+    };
+    if (!alt) throw new Error(`The picture ${name} needs a text that says what it shows.`);
+    const image = (theme, extra = '') => `<img class="on-${theme}${extra}" src="/pictures/${name}-${theme}.webp" ${size(`${name}-${theme}`)} loading="lazy" decoding="async" alt="${escape(alt)}">`;
+    const film = theme => `<video class="on-${theme}" src="/pictures/clip-${theme}.mp4" poster="/pictures/clip-${theme}.webp" ${size(`clip-${theme}`)} autoplay muted loop playsinline controls aria-label="${escape(alt)}"></video>`;
+    return `<figure>${name === 'clip' ? both(film) + both(theme => image(theme, ' still')) : both(theme => image(theme))}${title ? `<figcaption>${escape(title)}</figcaption>` : ''}</figure>`;
+}
 
 export async function readGuides() {
     const names = (await readdir(new URL('src/site/guides/', root))).map(name => name.replace(/\.md$/, '')).sort();
@@ -31,10 +58,29 @@ export async function readGuides() {
     }));
 }
 
-function guidePage(guide, guides, { template, style, theme }) {
+/** The frame that every page beside the converter has. */
+function framed({ template, style, theme, script, icons }, { title, head, body, guides }) {
+    const parts = {
+        TITLE: escape(title), HEAD: head.join('\n'), STYLE: style, THEME: theme, SCRIPT: script, ICONS: icons, BODY: body,
+        POLICY: `default-src 'none'; script-src ${hash(theme)} ${hash(script)}; style-src ${hash(style)}; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'`,
+        GUIDES: guides.map(guide => `<li><a href="/${guide.slug}/">${escape(guide.name)}</a></li>`).join(''),
+    };
+    return template.replace(/%([A-Z]+)%/g, (whole, name) => parts[name] ?? whole);
+}
+
+const missingPage = (guides, shared) => framed(shared, {
+    title: 'Page not found · crosspostrophe', head: ['<meta name="robots" content="noindex">'], guides,
+    body: '<h1>This page does not exist</h1>\n<p><a href="/">Open the converter</a>, or read one of the guides below.</p>',
+});
+
+function guidePage(guide, guides, shared) {
     const marked = new Marked({ gfm: true });
     // A wide table scrolls by itself. The Tab key has to reach it for that.
-    marked.use({ renderer: { table(token) { return `<div class="table" role="region" aria-label="Table: ${escape(token.header.map(cell => cell.text).join(', '))}" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>`; }, code: ({ text }) => `<pre tabindex="0"><code>${escape(text)}</code></pre>\n` } });
+    marked.use({ renderer: { paragraph(token) {
+        const shots = token.tokens.filter(part => part.type === 'image');
+        if (!shots.length) return Renderer.prototype.paragraph.call(this, token);
+        return `<div class="shots${shots.length > 1 || shots[0].href === 'clip' ? ' wide' : ''}">${shots.map(shot => figure(shot, shared.pictures)).join('')}</div>\n`;
+    }, table(token) { return `<div class="table" role="region" aria-label="Table: ${escape(token.header.map(cell => cell.text).join(', '))}" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>`; }, code: ({ text }) => `<pre tabindex="0"><code>${escape(text)}</code></pre>\n` } });
     const data = {
         '@context': 'https://schema.org', '@graph': [
             { '@type': 'TechArticle', headline: guide.title, description: guide.description, url: guide.url, mainEntityOfPage: guide.url, inLanguage: 'en', dateModified: guide.checked, image: HOME + 'share.png', author: AUTHOR },
@@ -47,19 +93,13 @@ function guidePage(guide, guides, { template, style, theme }) {
         `<meta property="og:url" content="${guide.url}">`, `<meta property="og:image" content="${HOME}share.png">`, '<meta name="twitter:card" content="summary_large_image">',
         `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`,
     ];
-    const parts = {
-        TITLE: escape(guide.title), HEAD: head.join('\n'), STYLE: style, THEME: theme,
-        POLICY: `default-src 'none'; script-src ${hash(theme)}; style-src ${hash(style)}; img-src 'self'; base-uri 'none'; form-action 'none'`,
-        BODY: `<h1>${escape(guide.title)}</h1>\n<p class="checked">Checked on <time datetime="${guide.checked}">${spoken(guide.checked)}</time></p>\n${marked.parse(guide.text)}`,
-        GUIDES: guides.filter(other => other !== guide).map(other => `<li><a href="/${other.slug}/">${escape(other.name)}</a></li>`).join(''),
-    };
-    return template.replace(/%([A-Z]+)%/g, (whole, name) => parts[name] ?? whole);
+    return framed(shared, {
+        title: guide.title, head, guides: guides.filter(other => other !== guide),
+        body: `<h1>${escape(guide.title)}</h1>\n<p class="checked">Checked on <time datetime="${guide.checked}">${spoken(guide.checked)}</time></p>\n${marked.parse(guide.text)}<p class="try"><a href="/">Open the converter</a></p>`,
+    });
 }
 
 const markdownOf = guide => `# ${guide.title}\n\nSource: ${guide.url}\nChecked on ${guide.checked}\n\n${absolute(guide.text)}\n`;
-
-const missingPage = guides => `<!doctype html>\n<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="robots" content="noindex">
-<title>Page not found · crosspostrophe</title>\n<h1>This page does not exist</h1>\n<p><a href="/">Open the converter</a>, or read a guide:</p>\n<ul>${guides.map(guide => `<li><a href="/${guide.slug}/">${escape(guide.name)}</a></li>`).join('')}</ul>\n</html>\n`;
 
 const llms = guides => `# crosspostrophe
 
@@ -83,12 +123,14 @@ ${guides.map(guide => `- [${guide.name}](${guide.url}index.md): ${guide.descript
 - [npm package](https://www.npmjs.com/package/crosspostrophe)
 `;
 
-export async function buildSite({ theme, transformStyle }) {
-    const [guides, template, css, appCss] = await Promise.all([readGuides(), read('src/site/page.html'), read('src/site/site.css'), read('src/app/app.css')]);
+export async function buildSite({ theme, script, transformStyle }) {
+    const [guides, pictures, template, css, appCss, appPage] = await Promise.all([readGuides(), readPictures(), read('src/site/page.html'), read('src/site/site.css'), read('src/app/app.css'), read('src/app/index.html')]);
     const colors = appCss.slice(appCss.indexOf(':root {'), appCss.indexOf('*, ::before'));
-    const shared = { template, theme, style: await transformStyle(colors + css) };
+    const iconButtons = appCss.slice(appCss.indexOf('.mark-button {'), appCss.indexOf('.name {'));
+    const icons = ['logo', 'github', 'moon', 'sun'].map(name => new RegExp(`<symbol id="i-${name}".*?</symbol>`).exec(appPage)[0]).join('');
+    const shared = { template, theme, script, icons, pictures, style: await transformStyle(colors + css + iconButtons) };
     const files = {
-        '404.html': missingPage(guides), 'llms.txt': llms(guides), [`${INDEXNOW_KEY}.txt`]: INDEXNOW_KEY,
+        '404.html': missingPage(guides, shared), 'llms.txt': llms(guides), [`${INDEXNOW_KEY}.txt`]: INDEXNOW_KEY,
         // Content-Signal says what may be done with a page after it was read: searching it, and using it for an assistant's answer.
         'robots.txt': `User-agent: *\nContent-Signal: search=yes, ai-input=yes\nAllow: /\n\nSitemap: ${HOME}sitemap.xml\n`,
         'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${HOME}</loc></url>\n${guides.map(guide => `<url><loc>${guide.url}</loc><lastmod>${guide.checked}</lastmod></url>`).join('\n')}\n</urlset>\n`,
@@ -101,6 +143,7 @@ export async function buildSite({ theme, transformStyle }) {
     await rm(site, { recursive: true, force: true });
     await cp(new URL('dist/', root), site, { recursive: true });
     await cp(new URL('src/site/share.png', root), new URL('share.png', site));
+    await cp(new URL('src/site/pictures/', root), new URL('pictures/', site), { recursive: true });
     for (const [name, text] of Object.entries(files)) {
         const file = fileURLToPath(new URL(name, site));
         await mkdir(dirname(file), { recursive: true });

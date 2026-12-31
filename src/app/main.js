@@ -11,6 +11,7 @@ import { mediumStory, storyText } from './medium.js';
 import { fromHtml, readFileText } from './read-file.js';
 import { kindOfLink, looksLikeHtml, readLink } from './read-link.js';
 import { choices, forgetDraft, isTabOnly, keepInTab, loadDraft, remember, saveDraft } from './store.js';
+import { showThemeButtons } from './theme-button.js';
 import { countBlocks, counted, imagesByHand, listChanges, listTodos } from './todos.js';
 import { devBody, devPost, devTags } from './write-markdown.js';
 
@@ -185,7 +186,7 @@ function addPictures(pictures) {
 }
 
 /** Pasted text or a part of a page. HTML is taken only when it has the structure of an article and the text is not Markdown. */
-function openPasted(data) {
+function openPasted(data, isEditing) {
     const files = [...data.files];
     const text = data.getData('text/plain');
     const html = data.getData('text/html');
@@ -198,9 +199,9 @@ function openPasted(data) {
     const isMarkdown = /^---\n|^#{1,6} \S|^```|\]\(\S+\)|^\|.*\|$/m.test(text);
     const hasStructure = /<(?:h[1-4]|p|ul|ol|table|blockquote|pre|figure|img)[\s>]/i.test(html);
     try {
-        if (hasStructure && !isMarkdown) openArticle(fromHtml(html, true));
-        else if (looksLikeHtml(text)) openArticle(fromHtml(text));
-        else if (text.trim()) openArticle({ text: text.replace(/\r\n?/g, '\n'), about: { from: 'text', leftOut: [] } });
+        if (hasStructure && !isMarkdown) openArticle(fromHtml(html, true), { isEditing });
+        else if (looksLikeHtml(text)) openArticle(fromHtml(text), { isEditing });
+        else if (text.trim()) openArticle({ text: text.replace(/\r\n?/g, '\n'), about: { from: 'text', leftOut: [] } }, { isEditing });
         else return false;
     } catch (error) { problem(error.message); }
     return true;
@@ -221,7 +222,7 @@ function asksFirst(old) {
 }
 
 /** Opens an article in the workspace. Resolves to false when the reader keeps the one that is open. */
-async function openArticle({ text, about, files }, { isAgain = false, isDraft = false, isNew = false, to } = {}) {
+async function openArticle({ text, about, files }, { isAgain = false, isDraft = false, isNew = false, isEditing = false, to } = {}) {
     if (!isDraft && !await asksFirst(draft || loadDraft())) return false;
     forgetFiles();
     files?.forEach((file, name) => setFile(name, file));
@@ -234,13 +235,13 @@ async function openArticle({ text, about, files }, { isAgain = false, isDraft = 
     showCard('');
     $('start').hidden = true;
     $('work').hidden = false;
-    showView(isNew ? 'article' : 'result');
+    showView(isNew || isEditing ? 'article' : 'result');
     editor.set(text);
     render();
     keep();
     $('article-scroll').scrollTop = $('result').scrollTop = 0;
     if (isNew) editor.goTo(2), $('editor').setSelectionRange(11, 11);
-    else $('title').focus({ preventScroll: true });
+    else $(isEditing ? 'editor' : 'title').focus({ preventScroll: true });
     return true;
 }
 
@@ -628,23 +629,7 @@ rail.addEventListener('keydown', event => {
     tools.at(next % tools.length).focus();
 });
 
-const isDark = () => document.documentElement.dataset.theme === 'dark';
-function nameTheme() {
-    const label = `Switch to the ${isDark() ? 'light' : 'dark'} theme`;
-    $('theme').querySelector('use').setAttribute('href', isDark() ? '#i-sun' : '#i-moon');
-    $('theme').setAttribute('aria-label', label);
-    $('theme').title = label;
-}
-$('theme').addEventListener('click', () => {
-    const next = isDark() ? 'light' : 'dark';
-    // Back at the system's own theme there is nothing to remember, and the page follows the system again.
-    remember({ theme: next === (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') ? null : next });
-    dispatchEvent(new Event('themechange'));
-    if (isDark() !== (next === 'dark')) document.documentElement.dataset.theme = next;
-    nameTheme();
-});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', nameTheme);
-nameTheme();
+showThemeButtons();
 
 $('link-form').addEventListener('submit', event => { event.preventDefault(); openLink($('link').value); });
 $('link').addEventListener('input', showLinkKind);
@@ -658,7 +643,7 @@ addEventListener('pagehide', keep);
 document.addEventListener('paste', event => {
     const isEmptyEditor = event.target === $('editor') && (!$('editor').value.trim() || $('editor').value === NEW_ARTICLE) && event.clipboardData.types.includes('text/html');
     if (event.target.closest?.('input, textarea') && !isEmptyEditor) return;
-    if (openPasted(event.clipboardData)) event.preventDefault();
+    if (openPasted(event.clipboardData, isEmptyEditor)) event.preventDefault();
 });
 
 // Entering a child element also fires "leave" on its parent, so the depth is counted.

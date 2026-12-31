@@ -16,6 +16,7 @@ A static page that moves an article between Markdown, HTML, Medium and DEV, and 
   `dist-site/`, which CI publishes. The package, the container and the release's zip hold `dist/` without them, so the page
   links to guides by their full address. A guide states only what was seen in the real editor or what the converter does,
   and `checked` is the day somebody last did so. Its Markdown version, the sitemap and `llms.txt` follow from the same file.
+  `scripts/pictures.mjs` takes their pictures and the README's from the built page. Run it again after the page's look changed.
 - `src/server/` has no runtime dependencies. `read-link.mjs` fetches addresses that visitors type, so keep every check
   there and add a test for each new one.
 - The page must work offline, as a file opened from disk, and in a subfolder of a static host.

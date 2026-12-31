@@ -30,6 +30,9 @@ Medium guesses a language when the paste doesn't name one. In our test a block o
 pasted block can say "no language", and then Medium leaves it alone. crosspostrophe writes the language after your opening
 fence, or "none", into every block it copies.
 
+![Two code blocks in Markdown, one with a language and one without](code-markdown "Markdown")
+![The same two blocks as Medium gets them, each in one piece](code-medium "For Medium")
+
 ## Tables
 
 There is no table in Medium's editor. [Tables on Medium](/medium-tables/) shows what you can do instead.
