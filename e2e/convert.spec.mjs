@@ -324,7 +324,7 @@ test('starts a new article with every kind of Markdown, its title ready to be ty
     await page.getByRole('button', { name: 'write in the editor' }).click();
     await expect(page.locator('#title')).toHaveText('Your title');
     await pick(page, 'Markdown');
-    for (const tag of ['h1', 'h2', 'h3', 'strong', 'em', 'del', 'code', 'a', 'br', 'kbd', 'sup', 'sub', 'mark', 'ul ul', 'ol', 'blockquote', 'table', 'figure img', 'figcaption', 'pre', 'hr']) {
+    for (const tag of ['h1', 'h2', 'h3', 'h4', 'h5', 'strong', 'em', 'del', 'code', 'a', 'br', 'kbd', 'sup', 'sub', 'mark', 'ul ul', 'ol', 'blockquote', 'table', 'figure img', 'figcaption', 'pre', 'hr']) {
         await expect(page.locator(`#story ${tag}`).first(), tag).toBeAttached();
     }
     // Nothing of the syntax is left over as text.

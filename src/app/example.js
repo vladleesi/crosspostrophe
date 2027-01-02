@@ -49,6 +49,10 @@ canonical_url:
 
 ### Heading 3
 
+#### Heading 4
+
+##### Heading 5
+
 **Bold**, *italic*, ***both***, ~~struck through~~, \`inline code\` and a [link](https://example.com).
 A bare address works too: https://example.com. \\*These stars\\* stay stars.
 
