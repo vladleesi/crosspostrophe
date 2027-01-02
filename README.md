@@ -6,9 +6,7 @@
 [![Tests on main](https://img.shields.io/github/actions/workflow/status/vladleesi/crosspostrophe/ci.yml?branch=main&event=push&label=Tests&style=flat-square)](https://github.com/vladleesi/crosspostrophe/actions/workflows/ci.yml?query=branch%3Amain)
 [![npm](https://img.shields.io/badge/npm-CB3837?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/crosspostrophe)
 [![Node.js 20.12+](https://img.shields.io/badge/Node.js-20.12%2B-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](#on-your-computer)
-[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![MCP](https://img.shields.io/badge/MCP-000000?style=flat-square&logo=modelcontextprotocol&logoColor=white)](#let-an-ai-assistant-do-it)
-[![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](#host-it)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
 Paste a blog post into Medium and its tables fall apart, a code block splits at every empty line and captions vanish. DEV
