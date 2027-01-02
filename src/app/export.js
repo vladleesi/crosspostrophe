@@ -10,8 +10,8 @@ export function savedMarkdown(source, article, { saveFrontMatter }) {
     if (saveFrontMatter) return source;
     const { text } = splitFrontMatter(source);
     const body = text.replace(/^\s+/, '');
-    // The title was in the front matter, so without it the text needs a heading.
-    return /^#\s|^.+\n=+\s*$/m.test(body.split('\n').slice(0, 2).join('\n')) || !article.hasTitle ? body : `# ${article.title}\n\n${body}`;
+    // A title that was only in the front matter becomes a heading. The text may begin with another one.
+    return article.titleInText || !article.hasTitle ? body : `# ${article.title}\n\n${body}`;
 }
 
 const EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif' };

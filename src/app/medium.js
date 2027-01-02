@@ -105,8 +105,9 @@ function addList(story, block, context) {
 
 const writers = {
     paragraph: (story, block, context) => add(story, 'p', inline(block.el, context)),
-    // Medium has two heading sizes, which its editor calls h3 and h4.
-    heading: (story, block, context) => add(story, block.level <= 2 ? 'h3' : 'h4', inline(block.el, context)),
+    // Medium has two heading sizes, which its editor calls h3 and h4. The larger goes to the article's top level and to the
+    // heading over the footnotes.
+    heading: (story, block, context) => add(story, block.level <= context.top || 'notes' in block.el.dataset ? 'h3' : 'h4', inline(block.el, context)),
     caption: (story, block, context) => addCaption(story, block.el, context),
     rule: story => add(story, 'hr'),
     list: addList,
@@ -171,9 +172,12 @@ const writers = {
 
 const write = (story, blocks, context) => blocks.forEach(block => writers[block.type](story, block, context));
 
+const usesFirstLevel = blocks => blocks.some(block => block.type === 'heading' ? block.level === 1
+    : block.type === 'quote' ? usesFirstLevel(block.blocks) : block.type === 'list' && block.items.some(item => usesFirstLevel(item.blocks)));
+
 /** The story as an element whose HTML Medium's editor takes on paste. */
 export function mediumStory(article, options) {
-    const context = { article, options };
+    const context = { article, options, top: usesFirstLevel(article.blocks) ? 1 : 2 };
     const story = page.createElement('div');
     add(story, 'h1', article.title);
     // A small heading directly under the title is Medium's subtitle.

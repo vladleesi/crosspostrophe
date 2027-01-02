@@ -46,8 +46,10 @@ export function readArticle(source, { linkBase = null, imageBase = null, name = 
 
     const heading = page.querySelector('h1');
     article.title = field(data, 'title') || (heading ? plainText(heading) : '');
-    if (heading && plainText(heading) === article.title) heading.remove();
     article.hasTitle = !!article.title;
+    // Whether the text itself says the title, so that it is there without the front matter too.
+    article.titleInText = !!heading && plainText(heading) === article.title;
+    if (article.titleInText) heading.remove();
     if (!article.title) article.title = name.replace(/\.[^.]+$/, '').replace(/^\d{4}-\d{2}-\d{2}-/, '').replace(/[-_]+/g, ' ').trim() || 'Untitled';
 
     const paragraph = value => Object.assign(page.createElement('p'), { textContent: value });

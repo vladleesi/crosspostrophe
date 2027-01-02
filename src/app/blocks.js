@@ -90,7 +90,7 @@ function addHeading(el, article, blocks) {
     heading.querySelectorAll('a').forEach(link => { if (/^[#¶§🔗\s]*$/u.test(link.textContent) && !link.querySelector('img')) link.remove(); });
     const text = plainText(heading);
     if (!text || ((el.tagName === 'H1' || !blocks.length) && text === article.title)) return;
-    blocks.push({ type: 'heading', level: Math.max(2, Number(el.tagName[1])), el: heading });
+    blocks.push({ type: 'heading', level: Number(el.tagName[1]), el: heading });
 }
 
 /** A copy of an element's content set in bold, used for labels that carry a structure the two sites do not have. */

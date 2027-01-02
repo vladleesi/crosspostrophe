@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 0.4.4
+
+- `#`, `##` and `###` are headings of the first, second and third level. Before, `#` came out as `##`. On Medium, which has two
+  sizes, `#` gets the larger one where you use it.
+- A new article starts with a short template: one of each kind of Markdown the editor reads.
+- The preview is wider: as wide as Medium's editor for Medium, and wider still for Markdown.
+- Markdown saved without its front matter keeps the title, also when the text begins with another `#` heading.
+
 ## 0.4.3
 
 - The start page, the README and the descriptions say that you can edit an article here, not only convert it.

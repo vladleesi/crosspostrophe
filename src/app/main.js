@@ -1,7 +1,7 @@
 import { readArticle } from './article.js';
 import { canCopyImages, copy, copyImage } from './clipboard.js';
 import { createEditor } from './editor.js';
-import { EXAMPLE, EXAMPLE_IMAGE } from './example.js';
+import { EXAMPLE, EXAMPLE_IMAGE, TEMPLATE } from './example.js';
 import { download, markdownZip, savedMarkdown, slug } from './export.js';
 import { splitFrontMatter } from './front-matter.js';
 import { htmlLines, markdownLines, showLines } from './highlight.js';
@@ -17,7 +17,7 @@ import { devBody, devPost, devTags } from './write-markdown.js';
 
 const $ = id => document.getElementById(id);
 const all = (selector, parent = document) => [...parent.querySelectorAll(selector)];
-const NEW_ARTICLE = '---\ntitle: \ndescription: \ntags: []\ncanonical_url: \n---\n\n';
+const pictureNamed = name => new Map([[name, new Blob([EXAMPLE_IMAGE], { type: 'image/svg+xml' })]]);
 
 function el(tag, props = {}, ...content) {
     const element = document.createElement(tag);
@@ -225,7 +225,8 @@ function asksFirst(old) {
 async function openArticle({ text, about, files }, { isAgain = false, isDraft = false, isNew = false, isEditing = false, to } = {}) {
     if (!isDraft && !await asksFirst(draft || loadDraft())) return false;
     forgetFiles();
-    files?.forEach((file, name) => setFile(name, file));
+    // A new article draws the template's picture itself, also when its draft is opened again.
+    (about.from === 'new' ? pictureNamed('sample-chart.svg') : files)?.forEach((file, name) => setFile(name, file));
     draft = { text, about, isChanged: isDraft ? !!isDraft.isChanged : false };
     withCover = true;
     // What the source can't already give: its own site needs no second copy, so Markdown comes first.
@@ -240,12 +241,13 @@ async function openArticle({ text, about, files }, { isAgain = false, isDraft = 
     render();
     keep();
     $('article-scroll').scrollTop = $('result').scrollTop = 0;
-    if (isNew) editor.goTo(2), $('editor').setSelectionRange(11, 11);
+    // The title is selected, so typing replaces it.
+    if (isNew) editor.goTo(2), $('editor').setSelectionRange(11, $('editor').value.indexOf('\n', 11));
     else $(isEditing ? 'editor' : 'title').focus({ preventScroll: true });
     return true;
 }
 
-async function write() { await openArticle({ text: NEW_ARTICLE, about: { from: 'new', leftOut: [] } }, { isNew: true }); }
+async function write() { await openArticle({ text: TEMPLATE, about: { from: 'new', leftOut: [] } }, { isNew: true }); }
 
 function startOver() {
     keep();
@@ -264,7 +266,7 @@ function startOver() {
 
 function showWaitingDraft() {
     const waiting = loadDraft();
-    if (!waiting?.text.trim() || waiting.text === NEW_ARTICLE) { showCard(''); return; }
+    if (!waiting?.text.trim() || waiting.text === TEMPLATE) { showCard(''); return; }
     const { title } = readArticle(waiting.text, waiting.about);
     showCard('', el('div', {}, el('strong', {}, `You were ${waiting.isChanged ? 'writing' : 'reading'} “${title}”. `), el('span', { className: 'soft' }, `It is saved in this ${isTabOnly() ? 'tab' : 'browser'}.`)),
         el('div', { className: 'card-row' }, el('div', {}, button(waiting.isChanged ? 'Keep writing' : 'Open it again', () => openArticle(waiting, { isDraft: waiting }), { className: 'btn primary' })),
@@ -584,7 +586,7 @@ document.addEventListener('click', renderTyped, true);
 
 const actions = {
     choose: () => $('file').click(), write, todo: () => $('panel').hidden ? openPanel() : closePanel(),
-    example: () => openArticle({ text: EXAMPLE, about: { from: 'example', name: 'slow-build.md', leftOut: [] }, files: new Map([['cache-hits.svg', new Blob([EXAMPLE_IMAGE], { type: 'image/svg+xml' })]]) }),
+    example: () => openArticle({ text: EXAMPLE, about: { from: 'example', name: 'slow-build.md', leftOut: [] }, files: pictureNamed('cache-hits.svg') }),
 };
 document.addEventListener('click', event => {
     const control = event.target.closest('[data-do], [data-out], .views [data-view], [data-format]');
@@ -641,7 +643,7 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape') clos
 addEventListener('pagehide', keep);
 
 document.addEventListener('paste', event => {
-    const isEmptyEditor = event.target === $('editor') && (!$('editor').value.trim() || $('editor').value === NEW_ARTICLE) && event.clipboardData.types.includes('text/html');
+    const isEmptyEditor = event.target === $('editor') && (!$('editor').value.trim() || $('editor').value === TEMPLATE) && event.clipboardData.types.includes('text/html');
     if (event.target.closest?.('input, textarea') && !isEmptyEditor) return;
     if (openPasted(event.clipboardData, isEmptyEditor)) event.preventDefault();
 });
