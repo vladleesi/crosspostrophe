@@ -2,9 +2,14 @@
 
 **Edit an article once. Post it on Medium and DEV without fixing it by hand twice.**
 
-[![npm](https://img.shields.io/npm/v/crosspostrophe)](https://www.npmjs.com/package/crosspostrophe)
-[![CI](https://github.com/vladleesi/crosspostrophe/actions/workflows/ci.yml/badge.svg)](https://github.com/vladleesi/crosspostrophe/actions/workflows/ci.yml)
-[![MIT](https://img.shields.io/npm/l/crosspostrophe)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/vladleesi/crosspostrophe?style=flat-square&label=Release)](https://github.com/vladleesi/crosspostrophe/releases/latest)
+[![Tests on main](https://img.shields.io/github/actions/workflow/status/vladleesi/crosspostrophe/ci.yml?branch=main&event=push&label=Tests&style=flat-square)](https://github.com/vladleesi/crosspostrophe/actions/workflows/ci.yml?query=branch%3Amain)
+[![npm](https://img.shields.io/badge/npm-CB3837?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/crosspostrophe)
+[![Node.js 20.12+](https://img.shields.io/badge/Node.js-20.12%2B-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](#on-your-computer)
+[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
+[![MCP](https://img.shields.io/badge/MCP-000000?style=flat-square&logo=modelcontextprotocol&logoColor=white)](#let-an-ai-assistant-do-it)
+[![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](#host-it)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
 Paste a blog post into Medium and its tables fall apart, a code block splits at every empty line and captions vanish. DEV
 wants Markdown and trips over `{{ braces }}` in your code. crosspostrophe is a Markdown editor that knows what each of them
