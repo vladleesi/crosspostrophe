@@ -188,17 +188,25 @@ svg { flex: none; inline-size: 15px; block-size: 15px; fill: none; stroke: curre
 .code .bold { font-weight: 700; }
 .code .mark { color: var(--mark); }
 
-.story { max-inline-size: 620px; margin: 0 auto; padding: 44px 40px 64px; font: 1.125rem/1.6 var(--serif); overflow-wrap: anywhere; }
+/* 40 pixels on each side of the text. Medium's editor sets it 700 pixels wide, and GitHub shows Markdown in a box of 980. */
+.story { max-inline-size: 48.75rem; margin: 0 auto; padding: 44px 40px 64px; font: 1.125rem/1.6 var(--serif); overflow-wrap: anywhere; }
 .story:empty, .code:empty { display: none; }
 #copy:empty { display: block; }
 .story > * { margin: 0; }
 .story > * + * { margin-block-start: 16px; }
 .story h1 { font: 700 2rem/1.15 var(--serif); }
-.story h2, .story h3, .story h4 { margin-block-start: 26px; font: 650 1.375rem/1.25 var(--sans); }
-.story h4, .plain h3 { font-size: 1.125rem; }
-.story h1 + h4 { margin-block-start: 8px; color: var(--soft); font: 1.25rem/1.3 var(--sans); }
-.story.plain { font: 1.0625rem/1.6 var(--sans); }
+.story > * + h1 { margin-block-start: 26px; }
+.story :is(h2, h3, h4, h5, h6) { margin-block-start: 26px; font: 650 1.375rem/1.25 var(--sans); }
+.story h4 { font-size: 1.125rem; }
+.story:not(.plain) h1 + h4 { margin-block-start: 8px; color: var(--soft); font: 1.25rem/1.3 var(--sans); }
+.story.plain { max-inline-size: 61.25rem; font: 1.0625rem/1.6 var(--sans); }
 .plain h1 { font: 700 1.875rem/1.15 var(--sans); letter-spacing: -0.02em; }
+/* Each level of a Markdown heading has a size of its own. */
+.plain h2 { font-size: 1.5rem; }
+.plain h3 { font-size: 1.25rem; }
+.plain h4 { font-size: 1.0625rem; }
+.plain h5 { font-size: 0.9375rem; }
+.plain h6 { color: var(--soft); font-size: 0.875rem; }
 .story ul, .story ol { padding-inline-start: 26px; }
 .story li + li { margin-block-start: 4px; }
 .story img { display: block; max-inline-size: 100%; max-block-size: 480px; margin-inline: auto; border-radius: 6px; background: var(--paper); }

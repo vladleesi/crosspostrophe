@@ -298,3 +298,83 @@ test('an article read from a page reads back the same from its own Markdown', as
         expect(await text(page), name).toBe(saved);
     }
 });
+
+test('keeps heading levels as written, and shows the article as wide as each place does', async ({ page, app }) => {
+    await page.setViewportSize({ width: 2400, height: 900 });
+    await page.goto(app);
+    await page.setInputFiles('#file', file('levels.md', '---\ntitle: Levels\n---\n\n# One\n\n## Two\n\n### Three\n\n> # Quoted\n\nA note[^1].\n\n[^1]: Here.\n'));
+    const levels = () => page.locator('#story').evaluate(story => [...story.querySelectorAll('h1, h2, h3, h4, h5, h6')].map(heading => `${heading.tagName} ${heading.textContent}`));
+    const width = () => page.locator('#story').evaluate(story => story.clientWidth - parseFloat(getComputedStyle(story).paddingLeft) - parseFloat(getComputedStyle(story).paddingRight));
+    await pick(page, 'Markdown');
+    expect(await levels()).toEqual(['H1 Levels', 'H1 One', 'H2 Two', 'H3 Three', 'H1 Quoted', 'H2 Notes']);
+    const sizes = await page.locator('#story').evaluate(story => [...story.querySelectorAll(':scope > :is(h1, h2, h3)')].slice(1, 4).map(heading => parseFloat(getComputedStyle(heading).fontSize)));
+    expect(sizes).toEqual([...new Set(sizes)].sort((a, b) => b - a));
+    expect(await width()).toBe(900);
+    await pick(page, 'Medium');
+    expect(await levels()).toEqual(['H1 Levels', 'H3 One', 'H4 Two', 'H4 Three', 'H3 Quoted', 'H3 Notes']);
+    expect(await width()).toBe(700);
+    await pick(page, 'DEV');
+    expect(await text(page)).toContain('# One\n\n## Two\n\n### Three');
+    await pick(page, 'HTML');
+    expect(await text(page)).toContain('<h1>One</h1>\n<h2>Two</h2>\n<h3>Three</h3>');
+});
+
+test('starts a new article with every kind of Markdown, its title ready to be typed over', async ({ page, app }) => {
+    await page.goto(app);
+    await page.getByRole('button', { name: 'write in the editor' }).click();
+    await expect(page.locator('#title')).toHaveText('Your title');
+    await pick(page, 'Markdown');
+    for (const tag of ['h1', 'h2', 'h3', 'strong', 'em', 'del', 'code', 'a', 'br', 'kbd', 'sup', 'sub', 'mark', 'ul ul', 'ol', 'blockquote', 'table', 'figure img', 'figcaption', 'pre', 'hr']) {
+        await expect(page.locator(`#story ${tag}`).first(), tag).toBeAttached();
+    }
+    // Nothing of the syntax is left over as text.
+    await expect(page.locator('#story')).not.toContainText(/\[!NOTE\]|\[\^1\]|\{%|~~|<details>/);
+    // An untouched template is not offered as a draft.
+    await page.reload();
+    await expect(page.locator('#card')).toBeHidden();
+    await page.getByRole('button', { name: 'write in the editor' }).click();
+    await page.locator('#editor').focus();
+    await page.keyboard.type('Mine');
+    await expect(page.locator('#title')).toHaveText('Mine');
+    // The fields of the template stay out of the post until they are filled in.
+    await pick(page, 'DEV');
+    expect(await text(page)).toMatch(/^---\ntitle: "Mine"\npublished: false\n---\n/);
+    // The picture is still there when the draft is opened again.
+    await expect(page.locator('.status [data-saved]')).toHaveText('Saved in this browser');
+    await page.reload();
+    await page.locator('#card').getByRole('button', { name: 'Keep writing' }).click();
+    await pick(page, 'Markdown');
+    await expect(page.locator('#story figure img')).toHaveJSProperty('naturalWidth', 640);
+});
+
+test('saves the title with the text when the front matter is left out', async ({ page, app }) => {
+    await page.goto(app);
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async value => { window.saved = value; }, write: async ([item]) => { window.saved = await (await item.getType('text/plain')).text(); },
+    } }));
+    const save = async markdown => {
+        await page.setInputFiles('#file', file('a.md', markdown));
+        await pick(page, 'Markdown');
+        await page.evaluate(() => { window.saved = null; });
+        await page.locator('#second').click();
+        await expect.poll(() => page.evaluate(() => window.saved)).not.toBeNull();
+        return page.evaluate(() => window.saved);
+    };
+    await page.setInputFiles('#file', file('a.md', 'x'));
+    await pick(page, 'Markdown');
+    await option(page, 'Front matter');
+    // The text begins with a heading of its own, which is not the title.
+    expect(await save('---\ntitle: Tea\n---\n\n# Water\n\nHot.\n')).toBe('# Tea\n\n# Water\n\nHot.\n');
+    // A title that the text says already is not written twice.
+    expect(await save('---\ntitle: Tea\n---\n\n# Tea\n\nHot.\n')).toBe('# Tea\n\nHot.\n');
+    expect(await save('Tea\n===\n\nHot.\n')).toBe('Tea\n===\n\nHot.\n');
+    expect(await save('Hot.\n')).toBe('Hot.\n');
+});
+
+test('keeps the levels of a page that has several first-level headings', async ({ page, app }) => {
+    await page.goto(app);
+    await page.setInputFiles('#file', file('page.html', '<!doctype html><main><h1>Tea</h1><p>Hot.</p><h1>Water</h1><p>Wet.</p><h2>Cold water</h2><p>Cold.</p></main>', 'text/html'));
+    expect(await source(page)).toBe('---\ntitle: Tea\n---\n\nHot.\n\n# Water\n\nWet.\n\n## Cold water\n\nCold.\n');
+    await pick(page, 'HTML');
+    expect(await text(page)).toBe('<h1>Tea</h1>\n<p>Hot.</p>\n<h1>Water</h1>\n<p>Wet.</p>\n<h2>Cold water</h2>\n<p>Cold.</p>');
+});

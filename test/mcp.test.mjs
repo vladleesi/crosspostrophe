@@ -107,6 +107,19 @@ describe('the MCP server', { skip: isOldNode && 'It needs a newer Node.' }, () =
         assert.match(medium.notes, /button beside that image that copies it as PNG/);
     });
 
+    test('keeps every heading level, and uses both sizes Medium has', async () => {
+        const all = '---\ntitle: Tea\n---\n\n# A\n\n## B\n\n### C\n\n#### D\n\n##### E\n\n###### F\n';
+        assert.equal((await server.convert({ text: all, to: 'html' })).output.trim(), '<h1>Tea</h1>\n<h1>A</h1>\n<h2>B</h2>\n<h3>C</h3>\n<h4>D</h4>\n<h5>E</h5>\n<h6>F</h6>');
+        assert.match((await server.convert({ text: all, to: 'dev' })).output, /\n# A\n\n## B\n\n### C\n\n#### D\n\n##### E\n\n###### F\n/);
+        const sizes = async text => [...(await server.convert({ text, to: 'medium' })).output.matchAll(/<(h\d)>(\w+)/g)].map(match => match.slice(1).join(' ')).join(', ');
+        assert.equal(await sizes(all), 'h1 Tea, h3 A, h4 B, h4 C, h4 D, h4 E, h4 F');
+        // Without a first level below the title the second one is the larger.
+        assert.equal(await sizes('# Tea\n\n## B\n\n### C\n\nHot[^1].\n\n[^1]: Very.'), 'h1 Tea, h3 B, h4 C, h3 Notes');
+        // A first level counts inside a list and a quote too.
+        assert.equal(await sizes('# Tea\n\n## B\n\n- # In a list'), 'h1 Tea, h4 B, h3 In');
+        assert.equal(await sizes('# Tea\n\n## B\n\n> # In a quote'), 'h1 Tea, h4 B, h3 In');
+    });
+
     test('says what it wrote differently', async () => {
         const text = '# Tea\n\nHot[^1] ~~cold~~.\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```\nx\n```\n\n[^1]: Very.';
         const { notes } = await server.convert({ text, to: 'medium' });

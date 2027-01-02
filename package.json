@@ -1,6 +1,6 @@
 {
   "name": "crosspostrophe",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Edit an article in a live Markdown editor and move it between Markdown, HTML, Medium and DEV. In your browser, or converted by an AI assistant.",
   "license": "MIT",
   "author": "Vladislav Kochetov",

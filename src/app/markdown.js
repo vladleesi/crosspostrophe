@@ -55,5 +55,5 @@ export function markdownToHtml(text) {
     });
     const html = marked.parse(text);
     const used = order.filter(id => notes.has(id));
-    return used.length ? html + '<h2>Notes</h2><ol>' + used.map(id => `<li>${notes.get(id)}</li>`).join('') + '</ol>' : html;
+    return used.length ? html + '<h2 data-notes>Notes</h2><ol>' + used.map(id => `<li>${notes.get(id)}</li>`).join('') + '</ol>' : html;
 }
